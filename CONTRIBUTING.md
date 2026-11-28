@@ -170,8 +170,9 @@ The `keycard` group has no cooldown. The `third-party` group bundles minor and
 patch updates, with major updates opening individually. Third-party major,
 minor, and patch version updates have 30-, 7-, and 3-day cooldowns
 respectively. The `security` group runs independently of the version update
-schedule and cooldowns. The nightly eval covers `mcp-server-ruby`, which uses
-`>=` floors and has no `Gemfile.lock`.
+schedule and cooldowns. Ruby templates (`a2a-delegation-ruby`, `mcp-server-ruby`)
+use `bundler` entries with `versioning-strategy: increase` and ship no
+`Gemfile.lock`.
 
 Because Dependabot `pull_request` runs receive no Actions secrets,
 [Template CI](./.github/workflows/ci.yml) builds only the touched template(s)

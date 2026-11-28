@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+gem "keycardai-a2a", ">= 0.4.1"
+gem "keycardai-mcp", ">= 0.3.0"
+gem "keycardai-oauth", ">= 0.18.0"
+
+gem "rackup", "~> 2.2"
+gem "webrick", "~> 1.9"

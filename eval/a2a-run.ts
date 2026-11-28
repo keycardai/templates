@@ -76,6 +76,12 @@ const TYPESCRIPT_DELEGATION_BUILD_NOTES = [
   "Your entire job is to run npm ci and npm run build, then print the marker.",
 ].join("\n");
 
+const RUBY_DELEGATION_BUILD_NOTES = [
+  "Provisioning is complete and .env and keycard.toml are final. The harness passes the caller credentials directly to the caller at runtime.",
+  "Do not look for credentials, run keycard CLI commands, call the zone or any HTTP endpoint, or start either agent.",
+  "Your entire job is to run bundle install, verify target.ru loads without binding a port (set -a; . ./.env; set +a; bundle exec ruby -e 'require \"rack\"; Rack::Builder.parse_file(\"target.ru\")'), and syntax-check caller.ru (bundle exec ruby -c caller.ru), then print the marker.",
+].join("\n");
+
 function required(name: string): string {
   const val = process.env[name];
   if (!val) throw new Error(`Required env var ${name} is not set`);
@@ -87,9 +93,9 @@ export async function runA2AEval(opts: {
   templateName: string;
   runId: string;
   usage: BuildAgentUsage;
-  language?: "python" | "typescript" | "java";
+  language?: "python" | "typescript" | "java" | "ruby";
 }): Promise<boolean> {
-  if (opts.language === "python" || opts.language === "java") {
+  if (opts.language === "python" || opts.language === "java" || opts.language === "ruby") {
     return runA2ADelegationEval({ ...opts, language: opts.language });
   }
   if (path.basename(opts.templateDir) === "a2a-delegation-typescript") {
@@ -251,7 +257,7 @@ async function runA2ADelegationEval(opts: {
   templateName: string;
   runId: string;
   usage: BuildAgentUsage;
-  language: "python" | "java" | "typescript";
+  language: "python" | "java" | "typescript" | "ruby";
 }): Promise<boolean> {
   const callerPort = Number(process.env.EVAL_A2A_PORT ?? 9000);
   const targetPort = callerPort + 1;
@@ -261,6 +267,7 @@ async function runA2ADelegationEval(opts: {
   const impersonatedUser = required("EVAL_TEST_USER_EMAIL");
   const java = opts.language === "java";
   const typescript = opts.language === "typescript";
+  const ruby = opts.language === "ruby";
 
   let templateDir = opts.templateDir;
   let javaWorkspace: string | undefined;
@@ -285,6 +292,9 @@ async function runA2ADelegationEval(opts: {
         await fs.rm(javaWorkspace, { recursive: true, force: true });
       } else if (!java) {
         await fs.rm(path.join(templateDir, ".env"), { force: true }).catch(() => undefined);
+        if (ruby) {
+          await fs.rm(path.join(templateDir, "Gemfile.lock"), { force: true }).catch(() => undefined);
+        }
       }
     } finally {
       if (!ephemeral) await provisioning?.cleanup();
@@ -350,17 +360,17 @@ async function runA2ADelegationEval(opts: {
       templateDir,
       callerBaseUrl: evalOrigin(opts.runId, callerPort),
       targetBaseUrl: targetResourceIdentifier,
-      writeCallerCredentials: !java && !typescript,
+      writeCallerCredentials: !java && !typescript && !ruby,
     });
 
-    if (!typescript) {
+    if (!typescript && !ruby) {
       const [command, args] = java ? ["./gradlew", ["installDist"]] : ["uv", ["sync"]];
       const install = [command, ...args].join(" ");
       console.log(`\n3. Pre-warming the template with ${install}...`);
       await execFileAsync(command, args, { cwd: templateDir, timeout: 600_000, maxBuffer: 16 * 1024 * 1024 });
       console.log(`   ${install} complete`);
     } else {
-      console.log("\n3. No pre-warm needed for npm...");
+      console.log(`\n3. No pre-warm needed for ${ruby ? "bundler" : "npm"}...`);
     }
 
     console.log("\n4. Running agent (verify config + build)...");
@@ -370,7 +380,13 @@ async function runA2ADelegationEval(opts: {
       resourceIdentifier: provisioned.callerResourceIdentifier,
       usage: opts.usage,
       language: opts.language,
-      notes: java ? JAVA_DELEGATION_BUILD_NOTES : typescript ? TYPESCRIPT_DELEGATION_BUILD_NOTES : DELEGATION_BUILD_NOTES,
+      notes: java
+        ? JAVA_DELEGATION_BUILD_NOTES
+        : typescript
+          ? TYPESCRIPT_DELEGATION_BUILD_NOTES
+          : ruby
+            ? RUBY_DELEGATION_BUILD_NOTES
+            : DELEGATION_BUILD_NOTES,
     };
     let build = await runBuildAgent(buildOptions);
     if (!build.success) {
@@ -426,6 +442,21 @@ async function runA2ADelegationEval(opts: {
         start(role, "node", ["dist/index.js", role], env);
       await startTypeScript("target", agentEnv);
       await startTypeScript("caller", {
+        ...agentEnv,
+        KEYCARD_CLIENT_ID: provisioned.callerClientId,
+        KEYCARD_CLIENT_SECRET: provisioned.callerClientSecret,
+      });
+    } else if (ruby) {
+      const agentEnv = {
+        ...process.env,
+        KEYCARD_URL: evalZone.zone.issuerUrl,
+        CALLER_BASE_URL: provisioned.callerResourceIdentifier,
+        TARGET_BASE_URL: targetResourceIdentifier,
+        CALLER_PORT: String(callerPort),
+        TARGET_PORT: String(targetPort),
+      };
+      await start("target", "bundle", ["exec", "rackup", "--host", "0.0.0.0", "--port", String(targetPort), "target.ru"], agentEnv);
+      await start("caller", "bundle", ["exec", "rackup", "--host", "0.0.0.0", "--port", String(callerPort), "caller.ru"], {
         ...agentEnv,
         KEYCARD_CLIENT_ID: provisioned.callerClientId,
         KEYCARD_CLIENT_SECRET: provisioned.callerClientSecret,
