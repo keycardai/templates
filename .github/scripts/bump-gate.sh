@@ -261,21 +261,35 @@ load_verified_commit_json() {
   printf '%s\n' "$commit_json"
 }
 
-python_manifest_file() {
-  jq -sec '
-    select(all(.[]; .previous_filename == null and (.filename | test("/(pyproject\\.toml|uv\\.lock)$"))))
-    | map(select(.filename | endswith("/pyproject.toml")))
+floor_manifest_file() {
+  local manifest_name="$1" lockfile_name="$2"
+  jq -sec --arg manifest "/$manifest_name" --arg lockfile "/$lockfile_name" '
+    select(all(.[]; .previous_filename == null and (.filename | endswith($manifest) or endswith($lockfile))))
+    | map(select(.filename | endswith($manifest)))
     | select(length == 1) | .[0]
   '
 }
 
-infer_python_floor_update_type() {
-  local repo="$1" target_sha="$2" dep="$3" files_json="$4" commit_json="$5" commit_count="$6"
-  local dep_pattern='[A-Za-z0-9_.-]+(\[[A-Za-z0-9_.,-]+\])?'
+infer_floor_update_type() {
+  local eco="$1" repo="$2" target_sha="$3" dep="$4" files_json="$5" commit_json="$6" commit_count="$7"
+  local manifest_name="" lockfile_name="" dep_pattern=""
+  case "$eco" in
+    uv)
+      manifest_name="pyproject.toml"
+      lockfile_name="uv.lock"
+      dep_pattern='[A-Za-z0-9_.-]+(\[[A-Za-z0-9_.,-]+\])?'
+      ;;
+    bundler)
+      manifest_name="Gemfile"
+      lockfile_name="Gemfile.lock"
+      dep_pattern='[A-Za-z0-9_.-]+'
+      ;;
+    *) return 1 ;;
+  esac
   [[ "$dep" =~ ^${dep_pattern}$ ]] || return 1
 
   local manifest="" patch=""
-  manifest=$(python_manifest_file <<< "$files_json") || return 1
+  manifest=$(floor_manifest_file "$manifest_name" "$lockfile_name" <<< "$files_json") || return 1
   patch=$(jq -r '.patch // ""' <<< "$manifest")
   if [ -z "$patch" ]; then
     # The head commit alone represents the entire PR only for a single-commit update.
@@ -284,7 +298,7 @@ infer_python_floor_update_type() {
       commit_json=$(load_verified_commit_json "$repo" "$target_sha") || return 1
     fi
     local commit_manifest="" filename=""
-    commit_manifest=$(jq -c '.files[]?' <<< "$commit_json" | python_manifest_file) || return 1
+    commit_manifest=$(jq -c '.files[]?' <<< "$commit_json" | floor_manifest_file "$manifest_name" "$lockfile_name") || return 1
     filename=$(jq -r '.filename' <<< "$manifest")
     patch=$(jq -er --arg filename "$filename" 'select(.filename == $filename) | .patch // empty' <<< "$commit_manifest") || return 1
   fi
@@ -293,15 +307,35 @@ infer_python_floor_update_type() {
   local old="" new=""
   local changes=()
   mapfile -t changes < <(sed -n '/^[-+]/p' <<< "$patch")
-  local upper_bound="[[:space:]]*,[[:space:]]*<=?[[:space:]]*${release}"
-  local requirement="^[[:space:]]*\"(${dep_pattern})[[:space:]]*>=[[:space:]]*(${release})(${upper_bound})?[[:space:]]*\"[[:space:]]*,?[[:space:]]*$"
+  local requirement=""
   [ "${#changes[@]}" -eq 2 ] || return 1
-  [[ "${changes[0]}" == -* && "${changes[0]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
-  old="${BASH_REMATCH[3]}"
-  local upper="${BASH_REMATCH[5]}"
-  [[ "${changes[1]}" == +* && "${changes[1]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
-  new="${BASH_REMATCH[3]}"
-  [ "$upper" = "${BASH_REMATCH[5]}" ] || return 1
+  [[ "${changes[0]}" == -* && "${changes[1]}" == +* ]] || return 1
+  case "$eco" in
+    uv)
+      local upper_bound="[[:space:]]*,[[:space:]]*<=?[[:space:]]*${release}"
+      requirement="^[[:space:]]*\"(${dep_pattern})[[:space:]]*>=[[:space:]]*(${release})(${upper_bound})?[[:space:]]*\"[[:space:]]*,?[[:space:]]*$"
+      [[ "${changes[0]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
+      old="${BASH_REMATCH[3]}"
+      local upper="${BASH_REMATCH[5]}"
+      [[ "${changes[1]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
+      new="${BASH_REMATCH[3]}"
+      [ "$upper" = "${BASH_REMATCH[5]}" ] || return 1
+      ;;
+    bundler)
+      local quote="['\"]" change="" version=""
+      requirement="^[[:space:]]*gem[[:space:]]+(${quote})(${dep_pattern})(${quote})[[:space:]]*,[[:space:]]*(${quote})~>[[:space:]]*(${release})[[:space:]]*(${quote})[[:space:]]*$"
+      for change in "${changes[@]}"; do
+        [[ "${change:1}" =~ $requirement && "${BASH_REMATCH[2]}" == "$dep" &&
+          "${BASH_REMATCH[1]}" == "${BASH_REMATCH[3]}" && "${BASH_REMATCH[4]}" == "${BASH_REMATCH[7]}" ]] || return 1
+        version="${BASH_REMATCH[5]}"
+        if [[ "$change" == -* ]]; then
+          old="$version"
+        else
+          new="$version"
+        fi
+      done
+      ;;
+  esac
 
   local old_major old_minor old_patch new_major new_minor new_patch
   IFS=. read -r old_major old_minor old_patch <<< "$old"
@@ -406,9 +440,9 @@ evaluate_automerge() {
     return 0
   fi
 
-  if [ "$eco" = "uv" ] && [ -z "$update_type" ] &&
+  if [[ "$eco" == "uv" || "$eco" == "bundler" ]] && [ -z "$update_type" ] &&
     jq -e '.has_reported_type != true' <<< "$meta_json" >/dev/null; then
-    update_type=$(infer_python_floor_update_type "$repo" "$target_sha" "$dependency_names" "$files_json" "$commit_json" "$commit_count") || update_type=""
+    update_type=$(infer_floor_update_type "$eco" "$repo" "$target_sha" "$dependency_names" "$files_json" "$commit_json" "$commit_count") || update_type=""
   fi
 
   case "$update_type" in
@@ -571,7 +605,7 @@ main() {
 
   local files_json="" files_lines=""
   if ! files_json=$(gh api --paginate "repos/${repo}/pulls/${pr_number}/files?per_page=100" --jq '
-    .[] | {filename, previous_filename, patch: (if .filename | endswith("/pyproject.toml") then .patch else null end)} | @json
+    .[] | {filename, previous_filename, patch: (if .filename | endswith("/pyproject.toml") or endswith("/Gemfile") then .patch else null end)} | @json
   '); then
     emit_output "$pr_number" "$target_sha" "[]" "false" "Could not fetch changed files for PR #${pr_number}"
     return 0
