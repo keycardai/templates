@@ -10,7 +10,7 @@ dependencies = [
     "langchain-anthropic>=1.7.13",
     "langgraph>=1.2.24",
     "langgraph-cli[inmem]>=0.4.44",
-    "httpx>=0.27.0",
+    "httpx>=0.29.0",
     "python-dotenv>=1.2.4",
 ]
 
