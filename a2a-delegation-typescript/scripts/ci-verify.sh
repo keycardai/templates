@@ -9,9 +9,9 @@ export TARGET_BASE_URL="${TARGET_BASE_URL:-http://localhost:$TARGET_PORT}"
 node_args=()
 if [[ -f .env ]]; then node_args+=(--env-file=.env); fi
 
-node "${node_args[@]}" dist/index.js target &
+node ${node_args[@]+"${node_args[@]}"} dist/index.js target &
 TARGET_PID=$!
-node "${node_args[@]}" dist/index.js caller &
+node ${node_args[@]+"${node_args[@]}"} dist/index.js caller &
 CALLER_PID=$!
 trap 'kill "$TARGET_PID" "$CALLER_PID" 2>/dev/null || true' EXIT
 
