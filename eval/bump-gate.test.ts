@@ -57,6 +57,10 @@ function makeTempRepoRoot(skipContent = "") {
     mkdirSync(join(root, template));
     writeFileSync(join(root, template, "pyproject.toml"), "[project]\n");
   }
+  for (const template of ["a2a-delegation-ruby", "mcp-server-ruby"]) {
+    mkdirSync(join(root, template));
+    writeFileSync(join(root, template, "Gemfile"), 'source "https://rubygems.org"\n');
+  }
   mkdirSync(join(root, "eval"), { recursive: true });
   writeFileSync(join(root, "eval/eval-skip.txt"), skipContent);
   return root;
@@ -732,4 +736,63 @@ test("Python floor inference does not mistake a locked version for the old floor
     assert.equal(out.automerge, "false");
     assert.match(out.automerge_reason, /treating as major/);
   }
+});
+
+function runBundlerGate(template: string, dependency: string, oldVersion: string, newVersion: string, commitVersion?: string) {
+  const branch = `dependabot/bundler/${template}/${dependency}-tw-${newVersion}`;
+  const pr = makePr({ head: { sha: SHA, ref: branch, repo: { full_name: "keycardai/templates" } } });
+  const filename = `${template}/Gemfile`;
+  const patch = `-gem "${dependency}", "~> ${oldVersion}"\n+gem "${dependency}", "~> ${newVersion}"`;
+  return runGate({
+    runHeadBranch: branch,
+    metadata: commitVersion ? null : {
+      head_sha: SHA,
+      dependency_names: dependency,
+      update_type: "",
+      package_ecosystem: "bundler",
+    },
+    fixtures: {
+      [`repos/keycardai/templates/pulls?state=open&head=keycardai:${branch}&per_page=10`]: [pr],
+      "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename, patch: commitVersion ? null : patch }],
+      "repos/keycardai/templates/actions/runs/999/artifacts?per_page=100": { artifacts: [] },
+      [`repos/keycardai/templates/commits/${SHA}`]: makeBotCommit({
+        commit: { verification: { verified: true }, message: floorMessage(dependency, commitVersion ?? newVersion) },
+        files: [{ filename, patch }],
+      }),
+    },
+  });
+}
+
+for (const [pr, template, dependency, oldVersion, newVersion] of [
+  [126, "a2a-delegation-ruby", "rackup", "2.2", "2.3"],
+  [127, "mcp-server-ruby", "mcp", "1.0", "1.12"],
+  [128, "mcp-server-ruby", "rackup", "2.2", "2.3"],
+] as const) {
+  test(`PR #${pr}: infer minor for ${dependency} from the Gemfile pessimistic constraint`, () => {
+    const out = runBundlerGate(template, dependency, oldVersion, newVersion);
+    assert.equal(out.ok, "true");
+    assert.equal(out.automerge, "true");
+    assert.equal(out.automerge_reason, "");
+  });
+}
+
+test("Bundler pessimistic constraint inference also uses the verified commit diff", () => {
+  const out = runBundlerGate("mcp-server-ruby", "mcp", "1.0", "1.12", "1.12.0");
+  assert.equal(out.ok, "true");
+  assert.equal(out.automerge, "true");
+  assert.equal(out.automerge_reason, "");
+});
+
+test("Bundler pessimistic constraint inference holds major and unparseable updates", () => {
+  for (const [oldVersion, newVersion] of [["2.2", "3.0"], ["0.2", "0.3"]]) {
+    const out = runBundlerGate("mcp-server-ruby", "rackup", oldVersion, newVersion);
+    assert.equal(out.ok, "true");
+    assert.equal(out.automerge, "false");
+    assert.equal(out.automerge_reason, "Third-party semver-major update needs human review");
+  }
+
+  const unparseable = runBundlerGate("mcp-server-ruby", "rackup", "2.2", "2.3.pre");
+  assert.equal(unparseable.ok, "true");
+  assert.equal(unparseable.automerge, "false");
+  assert.match(unparseable.automerge_reason, /treating as major/);
 });
