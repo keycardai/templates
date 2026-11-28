@@ -127,15 +127,32 @@ module A2AAgent
 
     case request["method"]
     when Keycardai::A2A::MESSAGE_SEND_METHOD
-      parts = request.dig("params", "message", "parts")
+      incoming = request.dig("params", "message")
+      parts = incoming.is_a?(Hash) ? incoming["parts"] : nil
       return rpc_error(id, -32_602, "Invalid params: message.parts is required") unless parts.is_a?(Array)
+
+      task_id = incoming["taskId"].to_s
+      task_id = SecureRandom.uuid if task_id.empty?
+      context_id = incoming["contextId"].to_s
+      context_id = SecureRandom.uuid if context_id.empty?
 
       reply_text = on_message.call(text: extract_text(parts), auth: auth, owner: owner)
       message = {
         "messageId" => SecureRandom.uuid,
         "role" => Keycardai::A2A::ROLE_AGENT,
-        "parts" => [{ "text" => reply_text }]
+        "parts" => [{ "text" => reply_text }],
+        "taskId" => task_id,
+        "contextId" => context_id
       }
+      task_store.put(
+        id: task_id,
+        owner: owner,
+        task: {
+          "id" => task_id,
+          "contextId" => context_id,
+          "status" => { "state" => "TASK_STATE_COMPLETED", "message" => message }
+        }
+      )
       json_response(200, { "jsonrpc" => "2.0", "id" => id, "result" => { "message" => message } })
     when "GetTask"
       task_id = request.dig("params", "id").to_s
