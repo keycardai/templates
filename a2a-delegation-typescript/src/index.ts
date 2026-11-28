@@ -99,4 +99,10 @@ app.use(
   keycard.requireBearerAuth(),
   jsonRpcHandler({ requestHandler, userBuilder: keycardUserBuilder() }),
 );
-app.listen(port, () => console.log(`${role} listening on port ${port}`));
+app.listen(port, (error) => {
+  if (error) {
+    console.error(error);
+    process.exit(1);
+  }
+  console.log(`${role} listening on port ${port}`);
+});
