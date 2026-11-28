@@ -7,12 +7,10 @@ require "keycardai/mcp"
 require "keycardai/oauth"
 
 module A2AAgent
-  MissingSubjectError = Class.new(StandardError)
+  InvalidTaskOwnerError = Class.new(StandardError)
 
-  # Thread-safe in-memory task store scoped by verified token subject (sub),
-  # never by OAuth client_id, so two users sharing an OAuth client cannot read
-  # each other's tasks.
-  class SubjectScopedTaskStore
+  # Thread-safe in-memory task store keyed by the issuer-scoped owner and task ID.
+  class TaskStore
     def initialize
       @tasks = {}
       @mutex = Mutex.new
@@ -41,10 +39,14 @@ module A2AAgent
   end
 
   def subject_owner(auth)
-    subject = auth&.subject.to_s
-    raise MissingSubjectError, "Expected a verified Keycard token subject" if subject.empty?
+    issuer = auth&.issuer
+    subject = auth&.subject
+    kind, id = subject.nil? || subject == "" ? ["client_id", auth&.client_id] : ["sub", subject]
+    unless issuer.is_a?(String) && !issuer.empty? && id.is_a?(String) && !id.empty?
+      raise InvalidTaskOwnerError, "Expected a verified Keycard token issuer and subject or client ID"
+    end
 
-    subject
+    JSON.generate([kind, issuer, id])
   end
 
   def extract_text(parts)
@@ -94,7 +96,7 @@ module A2AAgent
       resource_identifier: base_url,
       resource_name: name
     )
-    task_store = SubjectScopedTaskStore.new
+    task_store = TaskStore.new
 
     jsonrpc = lambda do |env|
       handle_jsonrpc(env, task_store, &on_message)
@@ -143,7 +145,7 @@ module A2AAgent
       context_id = incoming["contextId"].to_s
       context_id = SecureRandom.uuid if context_id.empty?
 
-      reply_text = on_message.call(text: extract_text(parts), auth: auth, owner: owner)
+      reply_text = on_message.call(text: extract_text(parts), auth: auth)
       message = {
         "messageId" => SecureRandom.uuid,
         "role" => Keycardai::A2A::ROLE_AGENT,
@@ -172,7 +174,7 @@ module A2AAgent
     end
   rescue JSON::ParserError
     rpc_error(nil, -32_700, "Parse error")
-  rescue MissingSubjectError => e
+  rescue InvalidTaskOwnerError => e
     json_response(401, { "error" => "invalid_token", "error_description" => e.message },
                   { "www-authenticate" => 'Bearer error="invalid_token"' })
   rescue Keycardai::Error => e

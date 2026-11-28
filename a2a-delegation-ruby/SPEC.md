@@ -4,7 +4,7 @@
 
 Run two A2A 1.0 JSON-RPC agents in one Keycard zone using plain Rack and the published Ruby gems (`keycardai-a2a`, `keycardai-mcp`, `keycardai-oauth`). The caller verifies an incoming user token bound to `CALLER_BASE_URL`, then passes the verified token to `Keycardai::A2A::DelegationClient`. The client is constructed with the caller's Keycard credential, discovers the target's agent card, exchanges the incoming token for the target Resource, and invokes the target. The target verifies the new bearer bound to `TARGET_BASE_URL` and returns its verified `sub`, `act`, and `aud`. The caller relays that report.
 
-Both agents scope A2A task ownership to the verified token subject (`sub`), not the OAuth client ID. Two users sharing an OAuth client cannot read each other's tasks, and tokens without a `sub` claim are rejected.
+Both agents key their local task stores by the verified issuer and subject (`["sub", iss, sub]`). If a verified token has no subject or an empty subject, the owner is `["client_id", iss, client_id]`. The issuer is used verbatim and the actor chain does not affect ownership. The target reports the bare verified `sub`, not the task owner key.
 
 ## Keycard provisioning
 
@@ -36,6 +36,8 @@ source .env
 set +a
 bash scripts/ci-verify.sh
 ```
+
+`scripts/ci-verify.sh` first runs the offline issuer-scoped task owner check (`scripts/verify-task-owners.rb`), which prints `Issuer-scoped task owner checks passed`, before starting the agents.
 
 The smoke test starts both agents (`target.ru` and `caller.ru`) and checks their health, A2A 1.0 agent cards, registered resource metadata, authorization-server metadata, and bearer challenges for unauthenticated `SendMessage` requests. For nondefault ports or Resource URLs, export the matching `CALLER_PORT`, `TARGET_PORT`, `CALLER_BASE_URL`, and `TARGET_BASE_URL` before running the script.
 

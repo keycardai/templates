@@ -2,7 +2,6 @@
 
 # Target agent: verifies an inbound Keycard bearer token bound to
 # TARGET_BASE_URL and returns its verified sub, act, and aud claims.
-# Task ownership is scoped by the token's sub claim, not client_id.
 
 require_relative "lib/a2a_agent"
 
@@ -21,10 +20,10 @@ run A2AAgent.build_app(
     "name" => "report-identity",
     "description" => "Return the verified subject, actor chain, and audience"
   }
-) { |text:, auth:, owner:|
+) { |text:, auth:|
   _ = text
   JSON.dump(
-    "sub" => owner,
+    "sub" => auth.subject,
     "act" => auth.claims["act"],
     "aud" => auth.audiences
   )
