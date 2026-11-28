@@ -354,6 +354,9 @@ try {
     KEYCARD_CLIENT_SECRET: provisioned.applicationClientSecret,
     KEYCARD_URL: zone.issuerUrl,
     KEYCARD_RESOURCE_ID: provisioned.resourceIdentifier,
+    ...(provisioned.downstreamResourceIdentifier ? {
+      KEYCARD_DOWNSTREAM_RESOURCE_ID: provisioned.downstreamResourceIdentifier,
+    } : {}),
     PORT: String(SERVER_START.port),
   };
 

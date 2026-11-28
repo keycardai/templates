@@ -113,6 +113,11 @@ app.get("/healthz", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-app.listen(port, () => {
+app.listen(port, (error) => {
+  if (error) {
+    console.error(`Could not start ${name} on port ${port}:`, error.message);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`${name} listening on http://localhost:${port}/mcp`);
 });
