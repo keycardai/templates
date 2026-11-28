@@ -4,7 +4,7 @@
 
 Run two A2A 1.0 JSON-RPC agents in one Keycard zone. The caller authenticates an incoming user token, then passes the verified token to `DelegationClient`. The client is constructed with the caller's Keycard credential, discovers the target, exchanges the incoming token for the target Resource, and calls the target. The target verifies the new bearer and returns its verified `sub`, `act`, and `aud`. The caller relays that report.
 
-Both agents scope A2A task ownership to the verified token subject (`sub`), not the OAuth client ID. Two users sharing an OAuth client cannot read each other's task history, including tasks created when delegation fails.
+Both agents use the SDK to scope A2A task ownership to the verified issuer and subject (`["sub", iss, sub]`), or to the verified issuer and OAuth client ID (`["client_id", iss, client_id]`) when the subject is absent or empty. The issuer is used verbatim and the actor chain does not affect ownership. Two users sharing an OAuth client cannot read each other's tasks or task history, including tasks created when delegation fails.
 
 ## Keycard provisioning
 

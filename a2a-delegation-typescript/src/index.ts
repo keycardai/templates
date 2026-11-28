@@ -8,12 +8,12 @@ import {
   DelegationClient,
   getKeycardAuth,
   jsonRpcHandler,
+  keycardUserBuilder,
   Role,
   type AgentExecutor,
   type Message,
   type RequestContext,
 } from "@keycardai/a2a";
-import { subjectScopedUserBuilder } from "./auth.js";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -97,7 +97,7 @@ app.use("/.well-known/agent-card.json", agentCardHandler({ agentCardProvider: re
 app.use(
   "/a2a/jsonrpc",
   keycard.requireBearerAuth(),
-  jsonRpcHandler({ requestHandler, userBuilder: subjectScopedUserBuilder }),
+  jsonRpcHandler({ requestHandler, userBuilder: keycardUserBuilder() }),
 );
 app.listen(port, (error) => {
   if (error) {

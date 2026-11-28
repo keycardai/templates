@@ -31,8 +31,7 @@ run A2AAgent.build_app(
     "name" => "delegate",
     "description" => "Exchange the user's token and invoke the target agent"
   }
-) { |text:, auth:, owner:|
-  _ = owner
+) { |text:, auth:|
   result = delegation.invoke(
     target: TARGET_BASE_URL,
     subject_token: auth.token,

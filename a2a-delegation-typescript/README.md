@@ -2,6 +2,8 @@
 
 A caller agent uses Keycard to exchange a user's token for one scoped to a target agent. The target verifies the delegated token and reports its subject (`sub`), actor (`act`), and audience (`aud`). Neither agent uses a language model.
 
+The SDK scopes tasks and task history to the verified issuer and subject, falling back to the issuer and OAuth client ID if the subject is absent or empty. The target still reports the bare token subject.
+
 ## Run locally
 
 Use Node.js 22.9 or later, npm, Bash, curl, and jq. Follow [SPEC.md](./SPEC.md) to provision both agents in one Keycard zone. Copy `.env.example` to `.env` and fill in the zone and caller credential.

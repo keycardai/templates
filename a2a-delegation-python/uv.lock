@@ -23,7 +23,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "a2a-sdk", extras = ["http-server"], specifier = ">=1.3.1" },
-    { name = "keycardai-a2a", specifier = ">=0.6.1" },
+    { name = "keycardai-a2a", specifier = ">=0.7.0" },
     { name = "keycardai-starlette", specifier = ">=0.18.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "starlette", specifier = ">=0.27.0" },
@@ -658,7 +658,7 @@ wheels = [
 
 [[package]]
 name = "keycardai-a2a"
-version = "0.6.1"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "a2a-sdk", extra = ["http-server"] },
@@ -668,9 +668,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "uvicorn", extra = ["standard"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/46/70/0dfcb7b86f3fd43e0df0d87209ad564e64a9f3b2d857eecf1369fa4c1139/keycardai_a2a-0.6.1.tar.gz", hash = "sha256:f502f01bbc51cf1c3d8c8cd68e1ce0f105f9eb30c55e40c84da539c520a0e388", size = 28157, upload-time = "2026-11-26T04:48:03.329Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/b3/c8a610a406b1516510528879b8b858179f635b0731f932008f948d8d789a/keycardai_a2a-0.7.0.tar.gz", hash = "sha256:df41f20254fd872a7d3975d744a351197089196339c04a99c7b68a6507ad688f", size = 28641, upload-time = "2026-11-28T23:08:02.159Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0f/02/7dc4afa939b8d1de45d27a8ea229ea13eed99b7ee8045a56103b748d7fea/keycardai_a2a-0.6.1-py3-none-any.whl", hash = "sha256:4770441c5f4ce0d1bb7088ed319a9c06a59df351119a9da32a4af1e9c5a57877", size = 20846, upload-time = "2026-11-26T04:48:02.179Z" },
+    { url = "https://files.pythonhosted.org/packages/24/d4/d78b6925d7f9bf277367dd38c8588aef38881a91062c58de02b58c50206f/keycardai_a2a-0.7.0-py3-none-any.whl", hash = "sha256:6d7c68b85bb55021b8230dd425bdcd3615c57d5891632b37464e7e04b009d931", size = 21300, upload-time = "2026-11-28T23:08:01.176Z" },
 ]
 
 [[package]]

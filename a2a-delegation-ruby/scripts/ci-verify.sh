@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+bundle exec ruby scripts/verify-task-owners.rb
+
 export CALLER_PORT="${CALLER_PORT:-9100}"
 export TARGET_PORT="${TARGET_PORT:-9101}"
 export CALLER_BASE_URL="${CALLER_BASE_URL:-http://localhost:$CALLER_PORT}"
