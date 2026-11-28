@@ -43,7 +43,7 @@ An empty cell means there is no template for that combination.
 | Python | [`mcp-server-python-mcp`](./mcp-server-python-mcp) |  | [`mcp-brokered-credentials-python`](./mcp-brokered-credentials-python) | [`a2a-delegation-python`](./a2a-delegation-python) | [`agent-python-langchain`](./agent-python-langchain) | [`agent-python-langchain`](./agent-python-langchain) |
 | TypeScript | [`mcp-server-typescript-express`](./mcp-server-typescript-express) | [`mcp-delegated-access-typescript`](./mcp-delegated-access-typescript) | [`mcp-brokered-credentials-typescript`](./mcp-brokered-credentials-typescript) | [`a2a-delegation-typescript`](./a2a-delegation-typescript) | [`autonomous-agent-snowflake-wif`](./autonomous-agent-snowflake-wif), [`delegated-access-typescript-cloudflare`](./delegated-access-typescript-cloudflare) |  |
 | Go | [`mcp-server-go`](./mcp-server-go) | [`mcp-delegated-access-go`](./mcp-delegated-access-go) |  |  |  |  |
-| Ruby | [`mcp-server-ruby`](./mcp-server-ruby) |  |  |  |  |  |
+| Ruby | [`mcp-server-ruby`](./mcp-server-ruby) |  |  | [`a2a-delegation-ruby`](./a2a-delegation-ruby) |  |  |
 | Java | [`mcp-server-java`](./mcp-server-java), [`mcp-server-java-spring-ai`](./mcp-server-java-spring-ai) | [`mcp-delegated-access-java`](./mcp-delegated-access-java) |  | [`a2a-delegation-java`](./a2a-delegation-java) |  | [`mcp-server-java-spring-ai`](./mcp-server-java-spring-ai) |
 
 <!-- END COVERAGE MATRIX -->
@@ -56,7 +56,7 @@ An empty cell means there is no template for that combination.
 
 - Workload identity in Go and Java.
 - Brokered credentials in Go, Ruby, and Java.
-- Anything beyond MCP server in Ruby.
+- Anything beyond MCP server and A2A delegation in Ruby.
 
 These draft pull requests stay closed:
 

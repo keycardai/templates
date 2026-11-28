@@ -1,0 +1,8 @@
+{
+  "name": "a2a-delegation-ruby",
+  "language": "Ruby",
+  "framework": "Rack",
+  "flows": ["a2a-delegation"],
+  "sdk_packages": ["keycardai-a2a", "keycardai-mcp", "keycardai-oauth"],
+  "description": "Exchange a user token to call another agent that reports the verified subject, actor and audience."
+}

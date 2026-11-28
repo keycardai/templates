@@ -246,13 +246,16 @@ const isPythonA2AAgent = await fs.readFile(path.join(TEMPLATE_DIR, "pyproject.to
 const isJavaA2AAgent = isJava && await fs.readFile(path.join(TEMPLATE_DIR, "build.gradle.kts"), "utf8")
   .then((raw) => /["']ai\.keycard:keycard-a2a[:'"]/.test(raw))
   .catch(() => false);
-if (isA2AAgent || isPythonA2AAgent || isJavaA2AAgent) {
+const isRubyA2AAgent = isRuby && await fs.readFile(path.join(TEMPLATE_DIR, "Gemfile"), "utf8")
+  .then((raw) => /^\s*gem\s+["']keycardai-a2a["']/m.test(raw))
+  .catch(() => false);
+if (isA2AAgent || isPythonA2AAgent || isJavaA2AAgent || isRubyA2AAgent) {
   const a2aPassed = await runA2AEval({
     templateDir: TEMPLATE_DIR,
     templateName: templateArg,
     runId: RUN_ID,
     usage: buildAgentUsage,
-    language: isPythonA2AAgent ? "python" : isJavaA2AAgent ? "java" : "typescript",
+    language: isPythonA2AAgent ? "python" : isJavaA2AAgent ? "java" : isRubyA2AAgent ? "ruby" : "typescript",
   });
   console.log(a2aPassed ? "\n\u2713 PASS\n" : "\n\u2717 FAIL\n");
   process.exit(a2aPassed ? 0 : 1);

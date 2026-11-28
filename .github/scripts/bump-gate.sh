@@ -33,6 +33,7 @@ detect_ecosystem() {
       uv|pip) echo "uv"; return 0 ;;
       go_modules|gomod) echo "gomod"; return 0 ;;
       gradle) echo "gradle"; return 0 ;;
+      bundler) echo "bundler"; return 0 ;;
     esac
   fi
 
@@ -46,6 +47,8 @@ detect_ecosystem() {
       tpl_eco="gomod"
     elif [ -f "${REPO_ROOT}/${tpl}/build.gradle.kts" ]; then
       tpl_eco="gradle"
+    elif [ -f "${REPO_ROOT}/${tpl}/Gemfile" ]; then
+      tpl_eco="bundler"
     elif [ -f "${REPO_ROOT}/${tpl}/pyproject.toml" ]; then
       tpl_eco="uv"
     else
@@ -76,6 +79,9 @@ is_keycard_dependency() {
       ;;
     gradle)
       [[ "$dep" =~ ^ai\.keycard:[A-Za-z0-9._-]+$ ]]
+      ;;
+    bundler)
+      [[ "$dep" =~ ^keycardai-[A-Za-z0-9._-]+$ ]]
       ;;
     *)
       return 1
