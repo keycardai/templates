@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "keycardai-langchain>=0.7.5",
     "keycardai-oauth>=0.47.0",
-    "anthropic>=1.2.0",
+    "anthropic>=2.14.0",
     "langchain>=1.5.2",
     "langchain-anthropic>=1.7.13",
     "langgraph>=1.2.24",
