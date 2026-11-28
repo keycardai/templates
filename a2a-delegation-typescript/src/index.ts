@@ -97,7 +97,6 @@ app.use("/.well-known/agent-card.json", agentCardHandler({ agentCardProvider: re
 app.use(
   "/a2a/jsonrpc",
   keycard.requireBearerAuth(),
-  express.json(),
   jsonRpcHandler({ requestHandler, userBuilder: keycardUserBuilder() }),
 );
 app.listen(port, () => console.log(`${role} listening on port ${port}`));
