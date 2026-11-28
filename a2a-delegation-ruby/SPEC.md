@@ -37,6 +37,8 @@ set +a
 bash scripts/ci-verify.sh
 ```
 
+`scripts/ci-verify.sh` first runs the offline issuer-scoped task owner check (`scripts/verify-task-owners.rb`), which prints `Issuer-scoped task owner checks passed`, before starting the agents.
+
 The smoke test starts both agents (`target.ru` and `caller.ru`) and checks their health, A2A 1.0 agent cards, registered resource metadata, authorization-server metadata, and bearer challenges for unauthenticated `SendMessage` requests. For nondefault ports or Resource URLs, export the matching `CALLER_PORT`, `TARGET_PORT`, `CALLER_BASE_URL`, and `TARGET_BASE_URL` before running the script.
 
 For the authenticated smoke test, start `target.ru` and `caller.ru` in separate terminals as shown in [README.md](./README.md) and send the `SendMessage` request using a user access token for the caller's Resource. Send the same request directly to the target with that token; expect HTTP 401 with `error="invalid_token"`. Through the caller, expect a report containing the user's identifier as `sub`, the caller Application identifier as `act.sub`, and only the target Resource identifier in `aud`.
