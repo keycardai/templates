@@ -131,8 +131,15 @@ module A2AAgent
       parts = incoming.is_a?(Hash) ? incoming["parts"] : nil
       return rpc_error(id, -32_602, "Invalid params: message.parts is required") unless parts.is_a?(Array)
 
-      task_id = incoming["taskId"].to_s
-      task_id = SecureRandom.uuid if task_id.empty?
+      incoming_task_id = incoming["taskId"].to_s
+      unless incoming_task_id.empty?
+        existing = task_store.get(id: incoming_task_id, owner: owner)
+        return rpc_error(id, -32_001, "Task not found") unless existing
+
+        return rpc_error(id, -32_004, "Task is already completed")
+      end
+
+      task_id = SecureRandom.uuid
       context_id = incoming["contextId"].to_s
       context_id = SecureRandom.uuid if context_id.empty?
 
