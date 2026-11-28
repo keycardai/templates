@@ -34,7 +34,7 @@ function createExecutor(reply: (context: RequestContext) => string | Promise<str
       const message: Message = {
         messageId: randomUUID(),
         contextId: context.contextId,
-        taskId: context.taskId,
+        taskId: "",
         role: Role.ROLE_AGENT,
         parts: [{ content: { $case: "text", value: text }, metadata: undefined, filename: "", mediaType: "" }],
         metadata: undefined,
