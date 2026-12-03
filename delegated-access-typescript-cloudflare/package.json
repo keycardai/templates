@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@keycardai/cloudflare": "0.7.0",
-    "@keycardai/oauth": "0.43.1"
+    "@keycardai/oauth": "0.44.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261128.1",
