@@ -801,7 +801,7 @@ wheels = [
 
 [[package]]
 name = "keycardai-oauth"
-version = "0.47.0"
+version = "0.48.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -810,9 +810,9 @@ dependencies = [
     { name = "joserfc", version = "1.8.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8f/0e/3235f02892039b4f2cbbe55a6004881bd0fb09d936208da73e2c98e167c2/keycardai_oauth-0.47.0.tar.gz", hash = "sha256:2d078bc30d067a71cc940c8e2ec762f6859887ecd70a1ac8b423c038c068c0ae", size = 368336, upload-time = "2026-11-26T18:57:34.014Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/af/5442289f9c0e610d5aa472ed512446d621af17ae3193ab81aa049f56b213/keycardai_oauth-0.48.0.tar.gz", hash = "sha256:e69c5ae5e28e0fcec4e82f2a09b5e230a16f976046c4aa2993500d6d6b320089", size = 428254, upload-time = "2026-12-02T15:48:19.956Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/ac/7c511cc6f47519548c0f1ac32453833d3d24efeab3fd82392e323562f9df/keycardai_oauth-0.47.0-py3-none-any.whl", hash = "sha256:20f972078023c974c4e46b33377c8e234c9677f1e473835f3982213d9091416b", size = 156271, upload-time = "2026-11-26T18:57:32.665Z" },
+    { url = "https://files.pythonhosted.org/packages/72/46/a0803153738f9682f79907347cf4a4945f7b28be089277bdbd144a629389/keycardai_oauth-0.48.0-py3-none-any.whl", hash = "sha256:ab7d08c3aa5828fc8ab1427266742c06638d4bf1b48faefd6b159b7f8471d5fc", size = 166889, upload-time = "2026-12-02T15:48:18.287Z" },
 ]
 
 [[package]]
@@ -874,7 +874,7 @@ dependencies = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "keycardai-mcp", specifier = ">=2.3.12,<3" },
-    { name = "keycardai-oauth", specifier = ">=0.47.0" },
+    { name = "keycardai-oauth", specifier = ">=0.48.0" },
     { name = "keycardai-starlette", specifier = ">=0.18.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "starlette", specifier = ">=1.7.0" },
