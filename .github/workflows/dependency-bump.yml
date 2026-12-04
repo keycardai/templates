@@ -45,7 +45,9 @@ jobs:
       automerge: ${{ steps.gate.outputs.automerge }}
       automerge_reason: ${{ steps.gate.outputs.automerge_reason }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: gate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,12 +89,15 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      checks: read
       issues: write
       pull-requests: write
       statuses: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Report status and merge when green
         env:
           GH_TOKEN: ${{ github.token }}

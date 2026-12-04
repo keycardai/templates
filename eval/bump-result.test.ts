@@ -22,7 +22,14 @@ interface ResultOptions {
   pr?: Record<string, unknown>;
   comments?: Array<{ id: number; body: string }>;
   jobs?: Array<{ name: string; conclusion: string | null; steps?: Array<{ name: string }> }>;
+  checkRuns?: Array<{ name: string; app: { slug: string }; status: string; conclusion: string | null }>;
 }
+
+const SOCKET_CHECK = "Socket Security: Pull Request Alerts";
+const GREEN_SCANNERS = [
+  { name: SOCKET_CHECK, app: { slug: "socket-security" }, status: "completed", conclusion: "success" },
+  { name: "CodeQL", app: { slug: "github-advanced-security" }, status: "completed", conclusion: "neutral" },
+];
 
 function runResult(opts: ResultOptions = {}) {
   const pr = {
@@ -43,6 +50,9 @@ function runResult(opts: ResultOptions = {}) {
     "repos/keycardai/templates/issues/80/comments?per_page=100": opts.comments ?? [],
     "repos/keycardai/templates/actions/runs/46103189136/jobs?per_page=100": {
       jobs: opts.jobs ?? [],
+    },
+    [`repos/keycardai/templates/commits/${SHA}/check-runs?per_page=100`]: {
+      check_runs: opts.checkRuns ?? [],
     },
   };
 
@@ -312,4 +322,53 @@ test("red third-party major fails and also adds needs-review label", () => {
   const labelAdd = res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/labels"));
   assert.ok(labelAdd);
   assert.ok(labelAdd.fields.includes("labels[]=needs-review"));
+});
+
+function expectHeldForReview(res: ReturnType<typeof runResult>, reason: RegExp) {
+  assert.equal(res.status, 0);
+  assert.equal(res.calls.find((c) => c.cmd === "pr_merge"), undefined);
+  const labelAdd = res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/labels"));
+  assert.ok(labelAdd);
+  assert.ok(labelAdd.fields.includes("labels[]=needs-review"));
+  const bodyField = res.calls
+    .find((c) => c.cmd === "api" && c.endpoint.includes("/comments"))
+    ?.fields.find((f: string) => f.startsWith("body="));
+  assert.match(bodyField, /left open for human review/);
+  assert.match(bodyField, reason);
+}
+
+test("merges when verify, eval, Socket, and CodeQL are all green", () => {
+  const res = runResult({ checkRuns: GREEN_SCANNERS });
+  assert.equal(res.status, 0);
+  const merge = res.calls.find((c) => c.cmd === "pr_merge");
+  assert.ok(merge, "expected squash merge");
+  assert.ok(merge.args.includes("--squash"));
+  assert.ok(merge.args.includes(SHA));
+  assert.equal(res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/labels")), undefined);
+});
+
+test("holds the merge when the Socket alert check did not pass", () => {
+  const res = runResult({
+    checkRuns: [{ ...GREEN_SCANNERS[0], conclusion: "failure" }, GREEN_SCANNERS[1]],
+  });
+  expectHeldForReview(res, /Socket Security: Pull Request Alerts concluded failure/);
+});
+
+test("holds the merge when a scanner check is still running", () => {
+  const res = runResult({
+    checkRuns: [GREEN_SCANNERS[0], { ...GREEN_SCANNERS[1], status: "in_progress", conclusion: null }],
+  });
+  expectHeldForReview(res, /CodeQL concluded in_progress/);
+});
+
+test("holds the merge when a scanner check did not report", () => {
+  const res = runResult({ checkRuns: [GREEN_SCANNERS[0]] });
+  expectHeldForReview(res, /CodeQL did not report/);
+});
+
+test("ignores a scanner check name reported by another app", () => {
+  const res = runResult({
+    checkRuns: [{ ...GREEN_SCANNERS[0], app: { slug: "some-other-app" } }, GREEN_SCANNERS[1]],
+  });
+  expectHeldForReview(res, /Socket Security: Pull Request Alerts did not report/);
 });
