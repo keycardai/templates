@@ -10,8 +10,8 @@
     "ci:verify": "bash scripts/ci-verify.sh"
   },
   "dependencies": {
-    "@keycardai/express": "^0.12.1",
-    "@keycardai/mcp": "^2.2.0",
+    "@keycardai/express": "^0.12.2",
+    "@keycardai/mcp": "^2.3.0",
     "@keycardai/oauth": "^0.44.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/server": "^2.4.0",
