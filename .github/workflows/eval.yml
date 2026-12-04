@@ -20,6 +20,29 @@ on:
         description: "Commit SHA to check out"
         required: true
         type: string
+    secrets:
+      CI_KEYCARD_CLIENT_ID:
+        required: false
+      CI_KEYCARD_CLIENT_SECRET:
+        required: false
+      CI_KEYCARD_ENDPOINT:
+        required: false
+      EVAL_KEYCARD_CLIENT_ID:
+        required: false
+      EVAL_KEYCARD_CLIENT_SECRET:
+        required: false
+      EVAL_TEST_USER_EMAIL:
+        required: false
+      EVAL_TEST_USER_PASSWORD:
+        required: false
+      EVAL_ORG_ID:
+        required: false
+      EVAL_ZONE_ID:
+        required: false
+      EVAL_ZONE_ISSUER_URL:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -39,13 +62,15 @@ jobs:
     outputs:
       run_eval: ${{ steps.check.outputs.run_eval }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
           SDK_TAGS_FILE: ${{ runner.temp }}/sdk-tags.txt
         run: bash eval/nightly-sdk-check.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.check.outputs.tags_ready == 'true'
         with:
           name: sdk-tags
@@ -60,7 +85,9 @@ jobs:
     outputs:
       templates: ${{ steps.find.outputs.templates }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: find
         env:
           TEMPLATE: ${{ inputs.template }}
@@ -87,8 +114,10 @@ jobs:
     if: ${{ !cancelled() && needs.check-release.outputs.run_eval != 'false' }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           cache: "npm"
@@ -123,19 +152,11 @@ jobs:
       matrix:
         template: ${{ fromJson(needs.discover.outputs.templates) }}
     env:
-      CI_KEYCARD_CLIENT_ID: ${{ secrets.EVAL_KEYCARD_CLIENT_ID || secrets.CI_KEYCARD_CLIENT_ID }}
-      CI_KEYCARD_CLIENT_SECRET: ${{ secrets.EVAL_KEYCARD_CLIENT_SECRET || secrets.CI_KEYCARD_CLIENT_SECRET }}
-      CI_KEYCARD_ENDPOINT: ${{ secrets.CI_KEYCARD_ENDPOINT }}
-      EVAL_TEST_USER_EMAIL: ${{ secrets.EVAL_TEST_USER_EMAIL }}
-      EVAL_TEST_USER_PASSWORD: ${{ secrets.EVAL_TEST_USER_PASSWORD }}
-      EVAL_ORG_ID: ${{ secrets.EVAL_ORG_ID }}
-      EVAL_ZONE_ID: ${{ secrets.EVAL_ZONE_ID }}
-      EVAL_ZONE_ISSUER_URL: ${{ secrets.EVAL_ZONE_ISSUER_URL }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       EVAL_HEADLESS: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref }}
 
       - name: Check for Wrangler config
@@ -143,7 +164,7 @@ jobs:
         if: ${{ hashFiles(format('{0}/wrangler.jsonc', matrix.template), format('{0}/wrangler.json', matrix.template), format('{0}/wrangler.toml', matrix.template)) != '' }}
         run: echo "present=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ (steps.wrangler.outputs.present == 'true' || matrix.template == 'autonomous-agent-snowflake-wif' || matrix.template == 'a2a-delegation-typescript') && '22' || '20' }}
           cache: "npm"
@@ -151,7 +172,7 @@ jobs:
 
       # Available for Go templates: the harness runs `go run .` to start the
       # server and the build agent runs `go build`. No-op for other languages.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.25"
 
@@ -159,7 +180,7 @@ jobs:
       # `uv run langgraph dev`. No-op for other languages.
       # The post-job cache prune only trims what gets saved; it must never
       # decide whether an eval passed.
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
           prune-cache: false
@@ -169,9 +190,11 @@ jobs:
       # Guarded because bundler-cache fails on a directory without a Gemfile.
       - name: Check for Gemfile
         id: gemfile
+        env:
+          MATRIX_TEMPLATE: ${{ matrix.template }}
         run: |
-          if [ -f "${{ matrix.template }}/Gemfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: ruby/setup-ruby@v1
+          if [ -f "${MATRIX_TEMPLATE}/Gemfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         if: steps.gemfile.outputs.present == 'true'
         with:
           ruby-version: "3.4"
@@ -186,14 +209,16 @@ jobs:
       # the agent's shell commands times out after 60 seconds. Guarded like Ruby.
       - name: Check for build.gradle.kts
         id: gradle
+        env:
+          MATRIX_TEMPLATE: ${{ matrix.template }}
         run: |
-          if [ -f "${{ matrix.template }}/build.gradle.kts" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-java@v4
+          if [ -f "${MATRIX_TEMPLATE}/build.gradle.kts" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         if: steps.gradle.outputs.present == 'true'
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         if: steps.gradle.outputs.present == 'true'
       - name: Warm the Gradle wrapper and dependencies
         if: steps.gradle.outputs.present == 'true'
@@ -202,7 +227,7 @@ jobs:
 
       - name: Install eval dependencies
         working-directory: eval
-        run: npm install
+        run: npm ci
 
       - name: Install cloudflared for Wrangler templates
         if: steps.wrangler.outputs.present == 'true'
@@ -224,14 +249,25 @@ jobs:
       - name: Run eval
         id: run-eval
         working-directory: eval
+        # Secrets stay on this step so setup and install steps never see them.
         env:
+          CI_KEYCARD_CLIENT_ID: ${{ secrets.EVAL_KEYCARD_CLIENT_ID || secrets.CI_KEYCARD_CLIENT_ID }}
+          CI_KEYCARD_CLIENT_SECRET: ${{ secrets.EVAL_KEYCARD_CLIENT_SECRET || secrets.CI_KEYCARD_CLIENT_SECRET }}
+          CI_KEYCARD_ENDPOINT: ${{ secrets.CI_KEYCARD_ENDPOINT }}
+          EVAL_TEST_USER_EMAIL: ${{ secrets.EVAL_TEST_USER_EMAIL }}
+          EVAL_TEST_USER_PASSWORD: ${{ secrets.EVAL_TEST_USER_PASSWORD }}
+          EVAL_ORG_ID: ${{ secrets.EVAL_ORG_ID }}
+          EVAL_ZONE_ID: ${{ secrets.EVAL_ZONE_ID }}
+          EVAL_ZONE_ISSUER_URL: ${{ secrets.EVAL_ZONE_ISSUER_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EVAL_BUILD_AGENT_USAGE_FILE: ${{ runner.temp }}/build-agent-usage.json
-        run: npx tsx index.ts --template ${{ matrix.template }}
+          MATRIX_TEMPLATE: ${{ matrix.template }}
+        run: npx tsx index.ts --template "$MATRIX_TEMPLATE"
 
       - name: Upload build agent usage
         if: ${{ !cancelled() && (steps.run-eval.outcome == 'success' || steps.run-eval.outcome == 'failure') }}
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-agent-usage-${{ github.run_attempt }}-${{ matrix.template }}
           path: ${{ runner.temp }}/build-agent-usage.json
@@ -243,12 +279,14 @@ jobs:
     continue-on-error: true
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: build-agent-usage-${{ github.run_attempt }}-*
           path: ${{ runner.temp }}/build-agent-usage
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           cache: "npm"

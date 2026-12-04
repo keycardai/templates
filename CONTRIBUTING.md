@@ -174,6 +174,13 @@ schedule and cooldowns. Ruby templates (`a2a-delegation-ruby`, `mcp-server-ruby`
 use `bundler` entries with `versioning-strategy: increase` and ship no
 `Gemfile.lock`.
 
+Three more entries run weekly and are outside the auto-merge path:
+`github-actions` for the workflows, `npm` for `eval`, and `docker` for the
+template Dockerfiles. The trust gate rejects these PRs, so
+`dependency-bump/verify-eval` reports a failure and a person reviews and
+merges them. For an `eval` update, run a named Template Eval dispatch on the
+PR branch before you merge.
+
 Because Dependabot `pull_request` runs receive no Actions secrets,
 [Template CI](./.github/workflows/ci.yml) builds only the touched template(s)
 and skips live-zone checks on those PRs. When Template CI finishes,
@@ -202,8 +209,13 @@ and skips live-zone checks on those PRs. When Template CI finishes,
    touched template(s) at the PR head SHA with secrets.
 3. **Result** ([`.github/scripts/bump-result.sh`](./.github/scripts/bump-result.sh)):
    sets the `dependency-bump/verify-eval` commit status. When both pass, the PR
-   head SHA is unchanged, and `automerge` is `true`, it squash-merges the PR
-   and dispatches `Template CI` on `main`. When verify and eval pass with
+   head SHA is unchanged, and `automerge` is `true`, it reads the check runs
+   on the head SHA. The `Socket Security: Pull Request Alerts` check must
+   conclude `success`, the `CodeQL` check must conclude `success` or
+   `neutral`, and the `Dependency scan (PR) / osv-scan` check must conclude
+   `success`. If so, it squash-merges the PR and dispatches `Template CI` on
+   `main`. If a scanner check failed, is still running, or did not report, it
+   adds the `needs-review` label and leaves the PR open. When verify and eval pass with
    `automerge` `false` (third-party major or missing/unknown metadata), it sets
    a green status, adds the `needs-review` label, leaves the PR open, and posts
    a marker comment for human review. If `verify` or `eval` is cancelled while
@@ -218,6 +230,28 @@ Bump evals share the `template-eval-zone` concurrency group in
 [`eval.yml`](./.github/workflows/eval.yml) (`cancel-in-progress: false`,
 `queue: max`), so bump, nightly, and manual eval runs are serialized one at a
 time against the eval zone without cancelling queued runs.
+
+## Security checks
+
+Socket and CodeQL report on each PR. The
+[Security workflow](./.github/workflows/security.yml) adds two checks:
+
+- `Dependency scan` runs OSV-Scanner on every lockfile. On a PR it fails
+  only for a vulnerability that the PR adds. On `main` and on the weekly
+  schedule it reports all results to the Security tab.
+- `Workflow lint` runs zizmor on `.github/workflows`. On a PR the results
+  are advisory annotations.
+
+OSV-Scanner reads lockfiles. It does not see the transitive dependencies of
+the Ruby and Java templates or of `agent-python-langchain`, because those
+templates commit no lockfile.
+
+In a workflow, pin each action to a full commit SHA with the version in a
+comment. Put a secret on the step that uses it, not on the job. Install
+with `npm ci`, not `npm install`.
+
+[SECURITY.md](./SECURITY.md) tells reporters how to send a vulnerability
+report.
 
 ## Add a language: Java as the example
 
