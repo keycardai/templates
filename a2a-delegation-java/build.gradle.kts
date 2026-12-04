@@ -8,8 +8,8 @@ repositories {
 }
 
 dependencies {
-    implementation("ai.keycard:keycard-a2a:0.10.0")
-    implementation("ai.keycard:keycard-mcp:0.10.0")
+    implementation("ai.keycard:keycard-a2a:0.11.1")
+    implementation("ai.keycard:keycard-mcp:0.11.1")
     implementation("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.15")
     // The official a2a-java types and codec for agent cards and JSON-RPC messages.
     implementation("org.a2aproject.sdk:a2a-java-sdk-spec-grpc:1.5.1.Final")
