@@ -20,6 +20,29 @@ on:
         description: "Commit SHA to check out"
         required: true
         type: string
+    secrets:
+      CI_KEYCARD_CLIENT_ID:
+        required: false
+      CI_KEYCARD_CLIENT_SECRET:
+        required: false
+      CI_KEYCARD_ENDPOINT:
+        required: false
+      EVAL_KEYCARD_CLIENT_ID:
+        required: false
+      EVAL_KEYCARD_CLIENT_SECRET:
+        required: false
+      EVAL_TEST_USER_EMAIL:
+        required: false
+      EVAL_TEST_USER_PASSWORD:
+        required: false
+      EVAL_ORG_ID:
+        required: false
+      EVAL_ZONE_ID:
+        required: false
+      EVAL_ZONE_ISSUER_URL:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -167,8 +190,10 @@ jobs:
       # Guarded because bundler-cache fails on a directory without a Gemfile.
       - name: Check for Gemfile
         id: gemfile
+        env:
+          MATRIX_TEMPLATE: ${{ matrix.template }}
         run: |
-          if [ -f "${{ matrix.template }}/Gemfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "${MATRIX_TEMPLATE}/Gemfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         if: steps.gemfile.outputs.present == 'true'
         with:
@@ -184,8 +209,10 @@ jobs:
       # the agent's shell commands times out after 60 seconds. Guarded like Ruby.
       - name: Check for build.gradle.kts
         id: gradle
+        env:
+          MATRIX_TEMPLATE: ${{ matrix.template }}
         run: |
-          if [ -f "${{ matrix.template }}/build.gradle.kts" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "${MATRIX_TEMPLATE}/build.gradle.kts" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         if: steps.gradle.outputs.present == 'true'
         with:
@@ -234,7 +261,8 @@ jobs:
           EVAL_ZONE_ISSUER_URL: ${{ secrets.EVAL_ZONE_ISSUER_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EVAL_BUILD_AGENT_USAGE_FILE: ${{ runner.temp }}/build-agent-usage.json
-        run: npx tsx index.ts --template ${{ matrix.template }}
+          MATRIX_TEMPLATE: ${{ matrix.template }}
+        run: npx tsx index.ts --template "$MATRIX_TEMPLATE"
 
       - name: Upload build agent usage
         if: ${{ !cancelled() && (steps.run-eval.outcome == 'success' || steps.run-eval.outcome == 'failure') }}

@@ -3,3 +3,7 @@ rules:
     config:
       # Matches the 3 day patch cooldown in dependabot.yml.
       days: 3
+  dangerous-triggers:
+    ignore:
+      # bump-gate.sh checks the PR author, commits, and files before any secret is used.
+      - dependency-bump.yml

@@ -69,7 +69,10 @@ jobs:
     with:
       templates: ${{ needs.gate.outputs.templates }}
       ref: ${{ needs.gate.outputs.head_sha }}
-    secrets: inherit
+    secrets:
+      CI_KEYCARD_CLIENT_ID: ${{ secrets.CI_KEYCARD_CLIENT_ID }}
+      CI_KEYCARD_CLIENT_SECRET: ${{ secrets.CI_KEYCARD_CLIENT_SECRET }}
+      CI_KEYCARD_ENDPOINT: ${{ secrets.CI_KEYCARD_ENDPOINT }}
 
   eval:
     needs: [gate, verify]
@@ -81,7 +84,18 @@ jobs:
     with:
       templates: ${{ needs.gate.outputs.templates }}
       ref: ${{ needs.gate.outputs.head_sha }}
-    secrets: inherit
+    secrets:
+      CI_KEYCARD_CLIENT_ID: ${{ secrets.CI_KEYCARD_CLIENT_ID }}
+      CI_KEYCARD_CLIENT_SECRET: ${{ secrets.CI_KEYCARD_CLIENT_SECRET }}
+      CI_KEYCARD_ENDPOINT: ${{ secrets.CI_KEYCARD_ENDPOINT }}
+      EVAL_KEYCARD_CLIENT_ID: ${{ secrets.EVAL_KEYCARD_CLIENT_ID }}
+      EVAL_KEYCARD_CLIENT_SECRET: ${{ secrets.EVAL_KEYCARD_CLIENT_SECRET }}
+      EVAL_TEST_USER_EMAIL: ${{ secrets.EVAL_TEST_USER_EMAIL }}
+      EVAL_TEST_USER_PASSWORD: ${{ secrets.EVAL_TEST_USER_PASSWORD }}
+      EVAL_ORG_ID: ${{ secrets.EVAL_ORG_ID }}
+      EVAL_ZONE_ID: ${{ secrets.EVAL_ZONE_ID }}
+      EVAL_ZONE_ISSUER_URL: ${{ secrets.EVAL_ZONE_ISSUER_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   result:
     needs: [gate, verify, eval]
