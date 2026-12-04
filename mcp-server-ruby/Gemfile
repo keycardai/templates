@@ -5,6 +5,6 @@ source "https://rubygems.org"
 gem "keycardai-mcp", ">= 0.3.0"
 gem "keycardai-oauth", ">= 0.18.0"
 
-gem "mcp", "~> 1.12"
+gem "mcp", "~> 1.13"
 gem "rackup", "~> 2.3"
 gem "webrick", "~> 1.9"
