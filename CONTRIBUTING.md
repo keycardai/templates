@@ -211,8 +211,9 @@ and skips live-zone checks on those PRs. When Template CI finishes,
    sets the `dependency-bump/verify-eval` commit status. When both pass, the PR
    head SHA is unchanged, and `automerge` is `true`, it reads the check runs
    on the head SHA. The `Socket Security: Pull Request Alerts` check must
-   conclude `success` and the `CodeQL` check must conclude `success` or
-   `neutral`. If so, it squash-merges the PR and dispatches `Template CI` on
+   conclude `success`, the `CodeQL` check must conclude `success` or
+   `neutral`, and the `Dependency scan (PR) / osv-scan` check must conclude
+   `success`. If so, it squash-merges the PR and dispatches `Template CI` on
    `main`. If a scanner check failed, is still running, or did not report, it
    adds the `needs-review` label and leaves the PR open. When verify and eval pass with
    `automerge` `false` (third-party major or missing/unknown metadata), it sets

@@ -70,7 +70,8 @@ scanner_blocker() {
   local spec="" name="" app="" allowed="" result=""
   for spec in \
     "Socket Security: Pull Request Alerts|socket-security|success" \
-    "CodeQL|github-advanced-security|success neutral"; do
+    "CodeQL|github-advanced-security|success neutral" \
+    "Dependency scan (PR) / osv-scan|github-actions|success"; do
     IFS='|' read -r name app allowed <<< "$spec"
     result=$(awk -F'\t' -v n="$name" -v a="$app" '$1 == n && $2 == a { print $3; exit }' <<< "$runs")
     if [ -z "$result" ]; then

@@ -29,6 +29,7 @@ const SOCKET_CHECK = "Socket Security: Pull Request Alerts";
 const GREEN_SCANNERS = [
   { name: SOCKET_CHECK, app: { slug: "socket-security" }, status: "completed", conclusion: "success" },
   { name: "CodeQL", app: { slug: "github-advanced-security" }, status: "completed", conclusion: "neutral" },
+  { name: "Dependency scan (PR) / osv-scan", app: { slug: "github-actions" }, status: "completed", conclusion: "success" },
 ];
 
 function runResult(opts: ResultOptions = {}) {
@@ -337,7 +338,7 @@ function expectHeldForReview(res: ReturnType<typeof runResult>, reason: RegExp) 
   assert.match(bodyField, reason);
 }
 
-test("merges when verify, eval, Socket, and CodeQL are all green", () => {
+test("merges when verify, eval, and all scanner checks are green", () => {
   const res = runResult({ checkRuns: GREEN_SCANNERS });
   assert.equal(res.status, 0);
   const merge = res.calls.find((c) => c.cmd === "pr_merge");
@@ -349,7 +350,7 @@ test("merges when verify, eval, Socket, and CodeQL are all green", () => {
 
 test("holds the merge when the Socket alert check did not pass", () => {
   const res = runResult({
-    checkRuns: [{ ...GREEN_SCANNERS[0], conclusion: "failure" }, GREEN_SCANNERS[1]],
+    checkRuns: [{ ...GREEN_SCANNERS[0], conclusion: "failure" }, GREEN_SCANNERS[1], GREEN_SCANNERS[2]],
   });
   expectHeldForReview(res, /Socket Security: Pull Request Alerts concluded failure/);
 });
@@ -371,4 +372,11 @@ test("ignores a scanner check name reported by another app", () => {
     checkRuns: [{ ...GREEN_SCANNERS[0], app: { slug: "some-other-app" } }, GREEN_SCANNERS[1]],
   });
   expectHeldForReview(res, /Socket Security: Pull Request Alerts did not report/);
+});
+
+test("holds the merge when the OSV scan found a vulnerability that the PR adds", () => {
+  const res = runResult({
+    checkRuns: [GREEN_SCANNERS[0], GREEN_SCANNERS[1], { ...GREEN_SCANNERS[2], conclusion: "failure" }],
+  });
+  expectHeldForReview(res, /Dependency scan \(PR\) \/ osv-scan concluded failure/);
 });
