@@ -1,0 +1,5 @@
+rules:
+  dependabot-cooldown:
+    config:
+      # Matches the 3 day patch cooldown in dependabot.yml.
+      days: 3
