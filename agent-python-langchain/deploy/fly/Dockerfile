@@ -3,7 +3,7 @@
 # which calendar_agent/agent.py picks up because Fly sets FLY_APP_NAME.
 FROM ghcr.io/astral-sh/uv:0.7.9 AS uv
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 COPY --from=uv /uv /usr/local/bin/uv
 
