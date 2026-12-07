@@ -325,6 +325,35 @@ test("red third-party major fails and also adds needs-review label", () => {
   assert.ok(labelAdd.fields.includes("labels[]=needs-review"));
 });
 
+test("gate hold for human review sets a green status, labels, comments, and exits clean", () => {
+  const res = runResult({
+    gateOk: "false",
+    gateReason: "Dockerfile update needs human review: autonomous-agent-snowflake-wif/Dockerfile",
+    verifyResult: "skipped",
+    evalResult: "skipped",
+    automerge: "false",
+  });
+  expectHeldForReview(res, /Dockerfile update needs human review/);
+  const statusCall = res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/statuses/"));
+  assert.ok(statusCall);
+  assert.ok(statusCall.fields.includes("state=success"));
+});
+
+test("gate rejection for an untrusted PR still fails", () => {
+  const res = runResult({
+    gateOk: "false",
+    gateReason: "PR author is someone, expected dependabot[bot]",
+    verifyResult: "skipped",
+    evalResult: "skipped",
+    automerge: "false",
+  });
+  assert.equal(res.status, 1);
+  const statusCall = res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/statuses/"));
+  assert.ok(statusCall);
+  assert.ok(statusCall.fields.includes("state=failure"));
+  assert.equal(res.calls.find((c) => c.cmd === "api" && c.endpoint.includes("/labels")), undefined);
+});
+
 function expectHeldForReview(res: ReturnType<typeof runResult>, reason: RegExp) {
   assert.equal(res.status, 0);
   assert.equal(res.calls.find((c) => c.cmd === "pr_merge"), undefined);

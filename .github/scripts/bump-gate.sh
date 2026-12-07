@@ -628,7 +628,11 @@ main() {
     local base="${file##*/}"
 
     case "$top" in
-      .github|eval|_skeleton|scripts)
+      .github|eval)
+        emit_output "$pr_number" "$target_sha" "[]" "false" "Dependency update under ${top} needs human review: ${file}"
+        return 0
+        ;;
+      _skeleton|scripts)
         emit_output "$pr_number" "$target_sha" "[]" "false" "Changed file is under disallowed directory ${top}: ${file}"
         return 0
         ;;
@@ -642,6 +646,10 @@ main() {
     case "$base" in
       gradlew|gradlew.bat|gradle-wrapper.jar)
         emit_output "$pr_number" "$target_sha" "[]" "false" "Gradle wrapper file needs human review: ${file}"
+        return 0
+        ;;
+      Dockerfile)
+        emit_output "$pr_number" "$target_sha" "[]" "false" "Dockerfile update needs human review: ${file}"
         return 0
         ;;
     esac

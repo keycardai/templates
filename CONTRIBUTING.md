@@ -176,9 +176,8 @@ use `bundler` entries with `versioning-strategy: increase` and ship no
 
 Three more entries run weekly and are outside the auto-merge path:
 `github-actions` for the workflows, `npm` for `eval`, and `docker` for the
-template Dockerfiles. The trust gate rejects these PRs, so
-`dependency-bump/verify-eval` reports a failure and a person reviews and
-merges them. For an `eval` update, run a named Template Eval dispatch on the
+template Dockerfiles. The trust gate holds these PRs for human review. They
+get the `needs-review` label and a person reviews and merges them. For an `eval` update, run a named Template Eval dispatch on the
 PR branch before you merge.
 
 Because Dependabot `pull_request` runs receive no Actions secrets,
@@ -222,7 +221,10 @@ and skips live-zone checks on those PRs. When Template CI finishes,
    queued (nothing failed), it requeues `Dependency Bump` via
    `workflow_dispatch` with an incremented `attempt` input (up to 3 attempts)
    and sets a `pending` status; after 3 cancelled attempts it leaves a neutral
-   comment requesting a manual rerun. On failure, it leaves the PR open, adds
+   comment requesting a manual rerun. When the gate holds a PR for human
+   review (a Dockerfile, a file under `eval` or `.github`, or a Gradle wrapper
+   file), verify and eval do not run. The step sets a green status, adds the
+   `needs-review` label, and posts the marker comment. On failure, it leaves the PR open, adds
    `needs-review` when `automerge` is `false`, and creates or updates a single
    PR comment naming the failed stage and linking the run.
 

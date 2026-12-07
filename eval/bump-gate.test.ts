@@ -326,6 +326,36 @@ test("flags Gradle wrapper script and jar changes as needing human review", () =
   }
 });
 
+test("flags Dockerfile, eval, and workflow updates as needing human review", () => {
+  for (const file of [
+    "mcp-server-go/Dockerfile",
+    "mcp-server-java/deploy/fly/Dockerfile",
+    "eval/package-lock.json",
+    ".github/workflows/ci.yml",
+  ]) {
+    const out = runGate({
+      fixtures: {
+        "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename: file }],
+      },
+    });
+    assert.equal(out.ok, "false");
+    assert.equal(out.pr, "42");
+    assert.match(out.reason, /needs human review/);
+  }
+});
+
+test("rejects _skeleton and scripts changes without a human review hold", () => {
+  for (const file of ["_skeleton/package.json", "scripts/package.json"]) {
+    const out = runGate({
+      fixtures: {
+        "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename: file }],
+      },
+    });
+    assert.equal(out.ok, "false");
+    assert.doesNotMatch(out.reason, /needs human review/);
+  }
+});
+
 test("rejects templates listed in eval/eval-skip.txt", () => {
   const tmpRoot = mkdtempSync(join(tmpdir(), "bump-gate-skip-"));
   try {

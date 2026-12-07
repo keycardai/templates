@@ -191,6 +191,16 @@ if [ "$GATE_OK" = "true" ] \
   fi
 fi
 
+if [ "$GATE_OK" != "true" ] && [[ "$GATE_REASON" == *"needs human review"* ]]; then
+  set_status "success" "Not auto-merged; needs human review"
+  if [ "$pr_state" = "open" ] && [ "$current_sha" = "$HEAD_SHA" ]; then
+    add_needs_review_label
+  fi
+  body="${MARKER}"$'\n'"Dependency bump did not run verify and eval for \`${HEAD_SHA}\`, and this PR was left open for human review (${GATE_REASON}). See the [Dependency Bump run](${RUN_URL}).${security_note}"
+  upsert_comment "$body"
+  exit 0
+fi
+
 failed_stage=""
 status_desc=""
 
@@ -198,9 +208,6 @@ if [ "$GATE_OK" != "true" ]; then
   if [[ "$GATE_REASON" == Template\ CI* ]]; then
     failed_stage="Template CI failed: ${GATE_REASON}"
     status_desc="Template CI did not pass"
-  elif [[ "$GATE_REASON" == *"needs human review"* ]]; then
-    failed_stage="${GATE_REASON}"
-    status_desc="Needs human review"
   else
     failed_stage="Gate rejected PR: ${GATE_REASON}"
     status_desc="Gate check failed"
