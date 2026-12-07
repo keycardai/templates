@@ -65,7 +65,7 @@ jobs:
     if: needs.gate.outputs.ok == 'true'
     permissions:
       contents: read
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     with:
       templates: ${{ needs.gate.outputs.templates }}
       ref: ${{ needs.gate.outputs.head_sha }}
@@ -80,7 +80,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/eval.yml
+    uses: $/.github/workflows/eval.yml
     with:
       templates: ${{ needs.gate.outputs.templates }}
       ref: ${{ needs.gate.outputs.head_sha }}
