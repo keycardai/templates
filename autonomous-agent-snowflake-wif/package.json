@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@a2a-js/sdk": "^1.1.0",
-    "@earendil-works/pi-agent-core": "^1.6.1",
+    "@earendil-works/pi-agent-core": "^1.7.0",
     "@earendil-works/pi-ai": "^1.4.0",
     "@keycardai/a2a": "^0.7.1",
     "@keycardai/express": "^0.12.1",
