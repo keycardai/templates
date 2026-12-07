@@ -58,6 +58,36 @@ add_needs_review_label() {
     -f "labels[]=needs-review" > /dev/null
 }
 
+scanner_blocker() {
+  local runs=""
+  if ! runs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/check-runs?per_page=100" \
+    --jq '.check_runs[] | [.name, (.app.slug // ""), (.conclusion // .status // "")] | @tsv'); then
+    echo "could not list check runs"
+    return 0
+  fi
+
+  # The app slug is matched so a check with the same name from another app does not count.
+  local spec="" name="" app="" allowed="" result=""
+  for spec in \
+    "Socket Security: Pull Request Alerts|socket-security|success" \
+    "CodeQL|github-advanced-security|success neutral" \
+    "Dependency scan (PR) / osv-scan|github-actions|success"; do
+    IFS='|' read -r name app allowed <<< "$spec"
+    result=$(awk -F'\t' -v n="$name" -v a="$app" '$1 == n && $2 == a { print $3; exit }' <<< "$runs")
+    if [ -z "$result" ]; then
+      echo "${name} did not report"
+      return 0
+    fi
+    case " $allowed " in
+      *" $result "*) ;;
+      *)
+        echo "${name} concluded ${result}"
+        return 0
+        ;;
+    esac
+  done
+}
+
 pr_json=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")
 pr_state=$(jq -r '.state // ""' <<< "$pr_json")
 current_sha=$(jq -r '.head.sha // ""' <<< "$pr_json")
@@ -94,6 +124,15 @@ if [ "$GATE_OK" = "true" ] && [ "$VERIFY_RESULT" = "success" ] && [ "$EVAL_RESUL
 
   if [ "$current_sha" != "$HEAD_SHA" ]; then
     echo "PR #${PR_NUMBER} head SHA changed (${current_sha} != ${HEAD_SHA}); skipping merge."
+    exit 0
+  fi
+
+  blocker=$(scanner_blocker)
+  if [ -n "$blocker" ]; then
+    set_status "success" "Verify and eval passed; needs human review"
+    add_needs_review_label
+    body="${MARKER}"$'\n'"Dependency bump verify and eval passed for \`${HEAD_SHA}\`, but this PR was left open for human review (${blocker}). See the [Dependency Bump run](${RUN_URL}).${security_note}"
+    upsert_comment "$body"
     exit 0
   fi
 
