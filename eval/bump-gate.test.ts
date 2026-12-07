@@ -326,6 +326,64 @@ test("flags Gradle wrapper script and jar changes as needing human review", () =
   }
 });
 
+test("flags Dockerfile, eval, and workflow updates as needing human review", () => {
+  for (const file of [
+    "mcp-server-go/Dockerfile",
+    "mcp-server-java/deploy/fly/Dockerfile",
+    "eval/package-lock.json",
+    ".github/workflows/ci.yml",
+  ]) {
+    const out = runGate({
+      fixtures: {
+        "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename: file }],
+      },
+    });
+    assert.equal(out.ok, "false");
+    assert.equal(out.pr, "42");
+    assert.match(out.reason, /needs human review/);
+  }
+});
+
+test("reports a failed Template CI run for a PR that would be held for human review", () => {
+  for (const file of ["mcp-server-go/Dockerfile", "eval/package-lock.json", "mcp-server-java/gradlew"]) {
+    const out = runGate({
+      runConclusion: "failure",
+      fixtures: {
+        "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename: file }],
+      },
+    });
+    assert.equal(out.ok, "false");
+    assert.equal(out.pr, "42");
+    assert.match(out.reason, /Template CI concluded failure/);
+    assert.doesNotMatch(out.reason, /needs human review/);
+  }
+});
+
+test("rejects a held file that comes with a file outside the allowlist", () => {
+  const out = runGate({
+    fixtures: {
+      "repos/keycardai/templates/pulls/42/files?per_page=100": [
+        { filename: "mcp-server-go/Dockerfile" },
+        { filename: "mcp-server-go/main.go" },
+      ],
+    },
+  });
+  assert.equal(out.ok, "false");
+  assert.match(out.reason, /not an allowed dependency file/);
+});
+
+test("rejects _skeleton and scripts changes without a human review hold", () => {
+  for (const file of ["_skeleton/package.json", "scripts/package.json"]) {
+    const out = runGate({
+      fixtures: {
+        "repos/keycardai/templates/pulls/42/files?per_page=100": [{ filename: file }],
+      },
+    });
+    assert.equal(out.ok, "false");
+    assert.doesNotMatch(out.reason, /needs human review/);
+  }
+});
+
 test("rejects templates listed in eval/eval-skip.txt", () => {
   const tmpRoot = mkdtempSync(join(tmpdir(), "bump-gate-skip-"));
   try {
