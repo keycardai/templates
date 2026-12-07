@@ -615,6 +615,7 @@ main() {
   local file_count=0
   local touched=()
   local file=""
+  local hold_reason=""
   while IFS= read -r file; do
     [ -n "$file" ] || continue
     file_count=$((file_count + 1))
@@ -629,8 +630,8 @@ main() {
 
     case "$top" in
       .github|eval)
-        emit_output "$pr_number" "$target_sha" "[]" "false" "Dependency update under ${top} needs human review: ${file}"
-        return 0
+        hold_reason="${hold_reason:-Dependency update under ${top} needs human review: ${file}}"
+        continue
         ;;
       _skeleton|scripts)
         emit_output "$pr_number" "$target_sha" "[]" "false" "Changed file is under disallowed directory ${top}: ${file}"
@@ -645,12 +646,12 @@ main() {
 
     case "$base" in
       gradlew|gradlew.bat|gradle-wrapper.jar)
-        emit_output "$pr_number" "$target_sha" "[]" "false" "Gradle wrapper file needs human review: ${file}"
-        return 0
+        hold_reason="${hold_reason:-Gradle wrapper file needs human review: ${file}}"
+        continue
         ;;
       Dockerfile)
-        emit_output "$pr_number" "$target_sha" "[]" "false" "Dockerfile update needs human review: ${file}"
-        return 0
+        hold_reason="${hold_reason:-Dockerfile update needs human review: ${file}}"
+        continue
         ;;
     esac
 
@@ -667,11 +668,13 @@ main() {
     return 0
   fi
 
-  local templates_json=""
-  templates_json=$(printf '%s\n' "${touched[@]}" | sort -u | jq -R . | jq -sc .)
+  local templates_json="[]"
+  if [ "${#touched[@]}" -gt 0 ]; then
+    templates_json=$(printf '%s\n' "${touched[@]}" | sort -u | jq -R . | jq -sc .)
+  fi
 
   local skip_file="${REPO_ROOT}/eval/eval-skip.txt"
-  if [ -f "$skip_file" ]; then
+  if [ -z "$hold_reason" ] && [ -f "$skip_file" ]; then
     local skip_list=""
     skip_list=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$skip_file")
     if [ -n "$skip_list" ]; then
@@ -741,6 +744,12 @@ main() {
         return 0
         ;;
     esac
+  fi
+
+  # The hold comes after the Template CI check so a held PR with failed CI still reports the failure.
+  if [ -n "$hold_reason" ]; then
+    emit_output "$pr_number" "$target_sha" "[]" "false" "$hold_reason"
+    return 0
   fi
 
   AUTOMERGE_DECISION="false"
