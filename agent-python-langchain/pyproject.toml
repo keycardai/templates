@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "keycardai-langchain>=0.9.0",
-    "keycardai-oauth>=0.49.1",
+    "keycardai-oauth>=0.50.0",
     "anthropic>=2.18.0",
     "langchain>=1.5.2",
     "langchain-anthropic>=1.9.0",
