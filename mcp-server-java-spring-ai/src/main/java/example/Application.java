@@ -39,7 +39,11 @@ public class Application {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/mcp").hasAuthority("SCOPE_mcp:tools")
                         .anyRequest().permitAll())
-                .csrf(csrf -> csrf.disable())
+                // /mcp accepts only bearer tokens, which a browser never sends on its own,
+                // so it has nothing for CSRF to protect, and a CSRF check there would turn
+                // the 401 challenge MCP clients need into a 403. Keep CSRF on everywhere
+                // else so a cookie or form login added later is still protected.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/mcp"))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .with(keycard, Customizer.withDefaults())
                 .build();
