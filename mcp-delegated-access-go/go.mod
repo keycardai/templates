@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/keycardai/go-sdk v0.51.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
 require (
