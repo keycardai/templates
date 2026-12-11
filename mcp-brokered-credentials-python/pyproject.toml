@@ -1,11 +1,11 @@
 [project]
 name = "mcp-brokered-credentials-python"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "keycardai-mcp>=2.3.12,<3",
-    "keycardai-oauth>=0.48.0",
-    "keycardai-starlette>=0.18.0",
+    "keycardai-mcp>=2.6.0,<3",
+    "keycardai-oauth>=0.51.0",
+    "keycardai-starlette>=0.21.0",
     "httpx>=0.29.0",
     "uvicorn>=0.54.0",
     "starlette>=1.7.0",
