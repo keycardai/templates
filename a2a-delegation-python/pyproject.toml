@@ -6,8 +6,8 @@ dependencies = [
     "keycardai-a2a>=0.8.0",
     "keycardai-starlette>=0.21.1",
     "a2a-sdk[http-server]>=1.4.1",
-    "uvicorn>=0.32.0",
-    "starlette>=0.27.0",
+    "uvicorn>=0.55.0",
+    "starlette>=1.10.0",
     "python-dotenv>=1.0.0",
 ]
 
