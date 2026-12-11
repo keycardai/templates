@@ -10,8 +10,8 @@
     "ci:verify": "bash scripts/ci-verify.sh"
   },
   "dependencies": {
-    "@keycardai/cloudflare": "0.7.2",
-    "@keycardai/oauth": "0.45.0"
+    "@keycardai/cloudflare": "0.8.0",
+    "@keycardai/oauth": "0.46.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261201.1",

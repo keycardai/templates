@@ -9,7 +9,7 @@ Neither agent calls a model. Both speak A2A protocol 1.0 (`SendMessage`, `A2A-Ve
 
 ## Requirements
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - A Keycard zone with two applications and two resources (see [SPEC.md](./SPEC.md))
 

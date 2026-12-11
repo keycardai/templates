@@ -7,7 +7,7 @@ Python equivalent of [`mcp-server-typescript-express`](../mcp-server-typescript-
 
 ## Requirements
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - A Keycard zone — [sign up at keycard.ai](https://keycard.ai)
 

@@ -1,10 +1,10 @@
 [project]
 name = "mcp-server-python-mcp"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "keycardai-mcp>=2.3.12,<3",
-    "keycardai-starlette>=0.18.0",
+    "keycardai-mcp>=2.6.0,<3",
+    "keycardai-starlette>=0.21.0",
     "uvicorn>=0.54.0",
     "starlette>=1.7.0",
     "python-dotenv>=1.2.4",

@@ -11,7 +11,7 @@ Exposes two tools:
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - [Keycard CLI](https://docs.keycard.ai/cli/)
 - A Keycard zone with an STS provider and a vault provider
