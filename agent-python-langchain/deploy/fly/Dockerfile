@@ -1,7 +1,7 @@
 # The agent on Fly Machines. Nothing secret is baked in and nothing is read
 # from `fly secrets`: the Keycard credential is the machine's own OIDC token,
 # which calendar_agent/agent.py picks up because Fly sets FLY_APP_NAME.
-FROM ghcr.io/astral-sh/uv:0.7.9 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 FROM python:3.12-slim
 
