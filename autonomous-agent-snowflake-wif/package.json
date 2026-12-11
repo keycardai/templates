@@ -13,7 +13,7 @@
     "@a2a-js/sdk": "^1.1.0",
     "@earendil-works/pi-agent-core": "^1.7.0",
     "@earendil-works/pi-ai": "^1.4.0",
-    "@keycardai/a2a": "^0.8.0",
+    "@keycardai/a2a": "^0.8.1",
     "@keycardai/express": "^0.13.0",
     "@keycardai/mcp": "^2.4.0",
     "@keycardai/oauth": "^0.46.0",
