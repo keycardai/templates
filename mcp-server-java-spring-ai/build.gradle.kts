@@ -10,7 +10,7 @@ repositories {
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     implementation(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
-    implementation(platform("io.modelcontextprotocol.sdk:mcp-bom:2.2.0"))
+    implementation(platform("io.modelcontextprotocol.sdk:mcp-bom:2.2.1"))
     implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
     implementation("ai.keycard:keycard-spring-boot-starter:0.15.0")
 }
