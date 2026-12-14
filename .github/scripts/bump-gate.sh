@@ -270,8 +270,12 @@ floor_manifest_file() {
   '
 }
 
+# Infers the highest update type from requirement-floor changes in one manifest.
+# A grouped PR may raise several floors; every changed line must be a floor
+# change for a listed dependency, each listed dependency must change exactly
+# once, and the highest rise across them is the result.
 infer_floor_update_type() {
-  local eco="$1" repo="$2" target_sha="$3" dep="$4" files_json="$5" commit_json="$6" commit_count="$7"
+  local eco="$1" repo="$2" target_sha="$3" dep_names="$4" files_json="$5" commit_json="$6" commit_count="$7"
   local manifest_name="" lockfile_name="" dep_pattern=""
   case "$eco" in
     uv)
@@ -286,7 +290,19 @@ infer_floor_update_type() {
       ;;
     *) return 1 ;;
   esac
-  [[ "$dep" =~ ^${dep_pattern}$ ]] || return 1
+
+  local -A wanted=()
+  local dep="" old_ifs="$IFS"
+  IFS=','
+  for dep in $dep_names; do
+    IFS="$old_ifs"
+    dep=$(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' <<< "$dep")
+    [ -n "$dep" ] || continue
+    [[ "$dep" =~ ^${dep_pattern}$ ]] || return 1
+    wanted["$dep"]=1
+  done
+  IFS="$old_ifs"
+  [ "${#wanted[@]}" -gt 0 ] || return 1
 
   local manifest="" patch=""
   manifest=$(floor_manifest_file "$manifest_name" "$lockfile_name" <<< "$files_json") || return 1
@@ -304,64 +320,90 @@ infer_floor_update_type() {
   fi
 
   local release='[0-9]{1,9}(\.[0-9]{1,9}){0,2}'
-  local old="" new=""
-  local changes=()
-  mapfile -t changes < <(sed -n '/^[-+]/p' <<< "$patch")
   local requirement=""
-  [ "${#changes[@]}" -eq 2 ] || return 1
-  [[ "${changes[0]}" == -* && "${changes[1]}" == +* ]] || return 1
   case "$eco" in
     uv)
       local upper_bound="[[:space:]]*,[[:space:]]*<=?[[:space:]]*${release}"
       requirement="^[[:space:]]*\"(${dep_pattern})[[:space:]]*>=[[:space:]]*(${release})(${upper_bound})?[[:space:]]*\"[[:space:]]*,?[[:space:]]*$"
-      [[ "${changes[0]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
-      old="${BASH_REMATCH[3]}"
-      local upper="${BASH_REMATCH[5]}"
-      [[ "${changes[1]:1}" =~ $requirement && "${BASH_REMATCH[1]}" == "$dep" ]] || return 1
-      new="${BASH_REMATCH[3]}"
-      [ "$upper" = "${BASH_REMATCH[5]}" ] || return 1
       ;;
     bundler)
-      local quote="['\"]" change="" version=""
+      local quote="['\"]"
       requirement="^[[:space:]]*gem[[:space:]]+(${quote})(${dep_pattern})(${quote})[[:space:]]*,[[:space:]]*(${quote})~>[[:space:]]*(${release})[[:space:]]*(${quote})[[:space:]]*$"
-      for change in "${changes[@]}"; do
-        [[ "${change:1}" =~ $requirement && "${BASH_REMATCH[2]}" == "$dep" &&
-          "${BASH_REMATCH[1]}" == "${BASH_REMATCH[3]}" && "${BASH_REMATCH[4]}" == "${BASH_REMATCH[7]}" ]] || return 1
-        version="${BASH_REMATCH[5]}"
-        if [[ "$change" == -* ]]; then
-          old="$version"
-        else
-          new="$version"
-        fi
-      done
       ;;
   esac
 
-  local old_major old_minor old_patch new_major new_minor new_patch
-  IFS=. read -r old_major old_minor old_patch <<< "$old"
-  IFS=. read -r new_major new_minor new_patch <<< "$new"
-  old_minor=${old_minor:-0}
-  new_minor=${new_minor:-0}
-  old_patch=${old_patch:-0}
-  new_patch=${new_patch:-0}
+  local changes=()
+  mapfile -t changes < <(sed -n '/^[-+]/p' <<< "$patch")
+  [ "${#changes[@]}" -gt 0 ] || return 1
 
-  if (( 10#$new_major > 10#$old_major )); then
-    echo "version-update:semver-major"
-  elif (( 10#$new_major == 10#$old_major )); then
-    if (( 10#$new_minor > 10#$old_minor )); then
-      if (( 10#$old_major == 0 )); then
-        echo "version-update:semver-major"
+  local -A old_versions=() new_versions=() old_uppers=() new_uppers=()
+  local change="" name="" version="" upper=""
+  for change in "${changes[@]}"; do
+    [[ "${change:1}" =~ $requirement ]] || return 1
+    case "$eco" in
+      uv)
+        name="${BASH_REMATCH[1]}"
+        version="${BASH_REMATCH[3]}"
+        upper="${BASH_REMATCH[5]}"
+        ;;
+      bundler)
+        [[ "${BASH_REMATCH[1]}" == "${BASH_REMATCH[3]}" && "${BASH_REMATCH[4]}" == "${BASH_REMATCH[7]}" ]] || return 1
+        name="${BASH_REMATCH[2]}"
+        version="${BASH_REMATCH[5]}"
+        upper=""
+        ;;
+    esac
+    [ -n "${wanted[$name]:-}" ] || return 1
+    if [[ "$change" == -* ]]; then
+      [ -z "${old_versions[$name]:-}" ] || return 1
+      old_versions["$name"]="$version"
+      old_uppers["$name"]="$upper"
+    else
+      [ -z "${new_versions[$name]:-}" ] || return 1
+      new_versions["$name"]="$version"
+      new_uppers["$name"]="$upper"
+    fi
+  done
+
+  [ "${#old_versions[@]}" -eq "${#wanted[@]}" ] && [ "${#new_versions[@]}" -eq "${#wanted[@]}" ] || return 1
+
+  local max_rank=0 rank=0 old="" new=""
+  local old_major old_minor old_patch new_major new_minor new_patch
+  for name in "${!wanted[@]}"; do
+    old="${old_versions[$name]:-}"
+    new="${new_versions[$name]:-}"
+    [ -n "$old" ] && [ -n "$new" ] || return 1
+    [ "${old_uppers[$name]}" = "${new_uppers[$name]}" ] || return 1
+
+    IFS=. read -r old_major old_minor old_patch <<< "$old"
+    IFS=. read -r new_major new_minor new_patch <<< "$new"
+    old_minor=${old_minor:-0}
+    new_minor=${new_minor:-0}
+    old_patch=${old_patch:-0}
+    new_patch=${new_patch:-0}
+
+    if (( 10#$new_major > 10#$old_major )); then
+      rank=3
+    elif (( 10#$new_major == 10#$old_major )); then
+      if (( 10#$new_minor > 10#$old_minor )); then
+        if (( 10#$old_major == 0 )); then rank=3; else rank=2; fi
+      elif (( 10#$new_minor == 10#$old_minor && 10#$new_patch > 10#$old_patch )); then
+        rank=1
       else
-        echo "version-update:semver-minor"
+        return 1
       fi
-    elif (( 10#$new_minor == 10#$old_minor && 10#$new_patch > 10#$old_patch )); then
-      echo "version-update:semver-patch"
     else
       return 1
     fi
-  else
-    return 1
-  fi
+    if [ "$rank" -gt "$max_rank" ]; then max_rank="$rank"; fi
+  done
+
+  case "$max_rank" in
+    3) echo "version-update:semver-major" ;;
+    2) echo "version-update:semver-minor" ;;
+    1) echo "version-update:semver-patch" ;;
+    *) return 1 ;;
+  esac
 }
 
 evaluate_automerge() {
@@ -374,7 +416,9 @@ evaluate_automerge() {
   local commit_count="$7"
 
   # Security update PRs (security group branch) auto-merge at any level when green.
-  if [[ "$pr_head_ref" =~ ^dependabot/[^/]+/[^/]+/security(-|$) ]]; then
+  # A group scoped to one directory names it in the branch; a group that spans
+  # several directories of a multi-directory entry does not.
+  if [[ "$pr_head_ref" =~ ^dependabot/[^/]+/([^/]+/)?security(-|$) ]]; then
     AUTOMERGE_DECISION="true"
     AUTOMERGE_REASON=""
     return 0

@@ -534,6 +534,20 @@ test("automerge policy: security major merges and missing or mismatched metadata
   assert.equal(secMajor.ok, "true");
   assert.equal(secMajor.automerge, "true");
 
+  // A security group that spans several directories has no directory in its branch.
+  const multiDirSecBranch = "dependabot/gomod/security-456";
+  const multiDirSecMajor = runGate({
+    runHeadBranch: multiDirSecBranch,
+    metadata: null,
+    fixtures: {
+      [`repos/keycardai/templates/pulls?state=open&head=keycardai:${multiDirSecBranch}&per_page=10`]: [
+        makePr({ head: { sha: SHA, ref: multiDirSecBranch, repo: { full_name: "keycardai/templates" } } }),
+      ],
+    },
+  });
+  assert.equal(multiDirSecMajor.ok, "true");
+  assert.equal(multiDirSecMajor.automerge, "true");
+
   const missingMeta = runGate({
     metadata: null,
     fixtures: {
@@ -790,6 +804,62 @@ test("Python floor inference does not mistake a locked version for the old floor
     commitCount: 2,
   });
   for (const out of [missing, multiCommit]) {
+    assert.equal(out.ok, "true");
+    assert.equal(out.automerge, "false");
+    assert.match(out.automerge_reason, /treating as major/);
+  }
+});
+
+test("Python floor inference grades a grouped update by its highest floor rise", () => {
+  const template = "agent-python-langchain";
+  const deps = "anthropic, langchain, langgraph";
+  const patch = [
+    '-    "anthropic>=2.19.0",',
+    '-    "langchain>=1.5.3",',
+    '+    "anthropic>=2.20.0",',
+    '+    "langchain>=1.6.0",',
+    '     "langchain-anthropic>=1.9.1",',
+    '-    "langgraph>=1.3.2",',
+    '+    "langgraph>=1.3.3",',
+  ].join("\n");
+  const minor = runPythonFloorGate(template, deps, patch, "");
+  assert.equal(minor.ok, "true");
+  assert.equal(minor.automerge, "true");
+  assert.equal(minor.automerge_reason, "");
+
+  const withMajor = runPythonFloorGate(
+    template,
+    "langgraph, langgraph-cli[inmem]",
+    [floorPatch("langgraph", "1.3.2", "1.3.3"), floorPatch("langgraph-cli[inmem]", "0.4.45", "0.5.1")].join("\n"),
+    "",
+  );
+  assert.equal(withMajor.ok, "true");
+  assert.equal(withMajor.automerge, "false");
+  assert.equal(withMajor.automerge_reason, "Third-party semver-major update needs human review");
+});
+
+test("Python floor inference holds a grouped update whose diff does not match its dependencies", () => {
+  const template = "agent-python-langchain";
+  const unlisted = runPythonFloorGate(
+    template,
+    "langgraph",
+    [floorPatch("langgraph", "1.3.2", "1.3.3"), floorPatch("langchain", "1.5.3", "1.6.0")].join("\n"),
+    "",
+  );
+  const missing = runPythonFloorGate(template, "langgraph, langchain", floorPatch("langgraph", "1.3.2", "1.3.3"), "");
+  const added = runPythonFloorGate(
+    template,
+    "langgraph, requests",
+    `${floorPatch("langgraph", "1.3.2", "1.3.3")}\n+    "requests>=2.0",`,
+    "",
+  );
+  const duplicated = runPythonFloorGate(
+    template,
+    "langgraph",
+    `${floorPatch("langgraph", "1.3.2", "1.3.3")}\n+    "langgraph>=1.3.4",`,
+    "",
+  );
+  for (const out of [unlisted, missing, added, duplicated]) {
     assert.equal(out.ok, "true");
     assert.equal(out.automerge, "false");
     assert.match(out.automerge_reason, /treating as major/);

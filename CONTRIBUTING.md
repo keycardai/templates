@@ -163,16 +163,27 @@ See the [eval README](./eval/README.md) for local setup and runtime details.
 
 [`.github/dependabot.yml`](./.github/dependabot.yml) checks each configured
 template for version updates at 06:00 UTC on weekdays. Dependabot schedules
-version updates per ecosystem and directory, so the `keycard` and
-`third-party` groups share that schedule.
+version updates per entry, so the `keycard` and `third-party` groups share
+that schedule. Each language has one entry that lists its templates under
+`directories`, so a group spans templates and one Keycard SDK release opens
+one PR per language. Two templates have their own entry:
+`delegated-access-typescript-cloudflare`, so its eval failures do not hold
+the other TypeScript templates, and `agent-python-langchain`, described below.
 
 The `keycard` group has no cooldown. The `third-party` group bundles minor and
 patch updates, with major updates opening individually. Third-party major,
 minor, and patch version updates have 30-, 7-, and 3-day cooldowns
 respectively. The `security` group runs independently of the version update
 schedule and cooldowns. Ruby templates (`a2a-delegation-ruby`, `mcp-server-ruby`)
-use `bundler` entries with `versioning-strategy: increase` and ship no
+use a `bundler` entry with `versioning-strategy: increase` and ship no
 `Gemfile.lock`.
+
+A requirement-floor update in a manifest with no lockfile carries no semver
+update type, so the `third-party` group's minor-and-patch filter never matches
+it and it opens as its own PR. `agent-python-langchain` commits no `uv.lock`,
+so its `third-party` group has no update-type filter and bundles every
+third-party floor update. The trust gate grades that group from the
+`pyproject.toml` diff, and a major in it holds the whole PR for review.
 
 Three more entries run weekly and are outside the auto-merge path:
 `github-actions` for the workflows, `npm` for `eval`, and `docker` for the
@@ -197,10 +208,12 @@ and skips live-zone checks on those PRs. When Template CI finishes,
    back to the verified Dependabot head commit's YAML metadata block if the
    artifact is missing) to set `automerge`: Keycard SDK bumps (verified against
    the ecosystem's Keycard patterns), security group bumps, and third-party
-   semver-patch/minor bumps auto-merge when green. For a Python requirement-floor
-   update with no reported type, the gate compares the lower bounds in the
-   PR diff or, if that patch is unavailable and the PR has one commit, in
-   the verified Dependabot commit's manifest diff. A rise in the first
+   semver-patch/minor bumps auto-merge when green. For a Python or Ruby
+   requirement-floor update with no reported type, the gate compares the lower
+   bounds of every listed dependency in the PR's single manifest diff and
+   takes the highest rise. Every changed line must be a floor change for a
+   listed dependency. It reads the PR diff or, if that patch is unavailable and the PR has one
+   commit, the verified Dependabot commit's manifest diff. A rise in the first
    component (or in the second for versions starting at zero) counts as major.
    Third-party semver-major bumps and PRs whose update type cannot be determined
    still run verify and eval but never auto-merge.
