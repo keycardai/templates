@@ -11,7 +11,7 @@ dependencies {
     // Keycard: bearer-token filter and OAuth metadata servlets (pulls in keycard-oauth).
     implementation("ai.keycard:keycard-mcp:0.15.0")
     // The official MCP Java SDK and its Streamable HTTP servlet transport.
-    implementation("io.modelcontextprotocol.sdk:mcp:2.2.0")
+    implementation("io.modelcontextprotocol.sdk:mcp:2.2.1")
     // Embedded Jetty supplies the Servlet API that keycard-mcp compiles against.
     implementation("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     runtimeOnly("org.slf4j:slf4j-simple:2.0.20")
