@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { matchesPublicKey, readQuickTunnelUrl, redactProcessOutput, verifyWorker } from "./verify-cloudflare.js";
 import type { StubRequestRecord } from "./calendar-stub.js";
+import { retryQuickTunnel } from "./cloudflare-run.js";
 import { cloudflareProvisioning } from "./provision-cloudflare.js";
 import { evalOrigin } from "./run-identity.js";
 
@@ -100,4 +101,37 @@ test("creates per-run Cloudflare resources without looking up or deleting existi
     `create eval-resource-worker-${runId} ${workerResource}`,
     `create eval-resource-downstream-${runId} ${downstreamResource}`,
   ]);
+});
+
+test("retries a failed quick tunnel and returns the first URL it gets", async () => {
+  const retries: number[] = [];
+  let attempts = 0;
+  const url = await retryQuickTunnel(async () => {
+    attempts++;
+    if (attempts < 3) throw new Error("cloudflared stopped (1)");
+    return "https://sample.trycloudflare.com";
+  }, new AbortController().signal, { backoffMs: [0, 0, 0], onRetry: (_err, retry) => retries.push(retry) });
+  assert.equal(url, "https://sample.trycloudflare.com");
+  assert.equal(attempts, 3);
+  assert.deepEqual(retries, [1, 2]);
+});
+
+test("gives up on the quick tunnel after the last backoff", async () => {
+  let attempts = 0;
+  await assert.rejects(retryQuickTunnel(async () => {
+    attempts++;
+    throw new Error(`cloudflared stopped (${attempts})`);
+  }, new AbortController().signal, { backoffMs: [0, 0] }), /stopped \(3\)/);
+  assert.equal(attempts, 3);
+});
+
+test("stops retrying the quick tunnel once the eval is interrupted", async () => {
+  const abort = new AbortController();
+  let attempts = 0;
+  await assert.rejects(retryQuickTunnel(async () => {
+    attempts++;
+    abort.abort(new Error("Cloudflare eval interrupted"));
+    throw new Error("cloudflared stopped (1)");
+  }, abort.signal, { backoffMs: [0, 0] }), /stopped \(1\)/);
+  assert.equal(attempts, 1);
 });
