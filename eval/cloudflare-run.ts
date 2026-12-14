@@ -30,13 +30,18 @@ async function waitFor<T>(label: string, probe: () => Promise<T | undefined>, si
 
 // Anonymous trycloudflare.com tunnels have no uptime guarantee. Registration
 // sometimes fails with 429 (Cloudflare error 1015) or an empty tunnel ID, and
-// cloudflared then exits before printing a URL. Back off and ask again.
+// cloudflared then exits before printing a URL. Back off and ask again, but
+// not when cloudflared could not be spawned at all (ENOENT, EACCES).
 export const QUICK_TUNNEL_BACKOFF_MS = [10_000, 30_000, 60_000];
 
 export async function retryQuickTunnel<T>(
   attempt: () => Promise<T>,
   signal: AbortSignal,
-  opts: { backoffMs?: number[]; onRetry?: (err: unknown, retry: number) => void } = {},
+  opts: {
+    backoffMs?: number[];
+    shouldRetry?: (err: unknown) => boolean;
+    onRetry?: (err: unknown, retry: number) => void;
+  } = {},
 ): Promise<T> {
   const backoffMs = opts.backoffMs ?? QUICK_TUNNEL_BACKOFF_MS;
   for (let retry = 0; ; retry++) {
@@ -44,7 +49,7 @@ export async function retryQuickTunnel<T>(
     try {
       return await attempt();
     } catch (err) {
-      if (signal.aborted || retry >= backoffMs.length) throw err;
+      if (signal.aborted || retry >= backoffMs.length || opts.shouldRetry?.(err) === false) throw err;
       opts.onRetry?.(err, retry + 1);
       await delay(backoffMs[retry], undefined, { signal });
     }
@@ -75,6 +80,7 @@ function start(command: string, args: string[], cwd: string) {
   return {
     child,
     output() { return output; },
+    spawnFailure() { return failure; },
     reportTail(label: string) {
       const firstLineEnd = truncated ? output.indexOf("\n") : -1;
       const tail = truncated && firstLineEnd < 0 ? "" : output.slice(firstLineEnd + 1);
@@ -255,6 +261,7 @@ export async function runCloudflareEval(opts: {
         throw err;
       }
     }, abort.signal, {
+      shouldRetry: () => tunnel?.spawnFailure() === undefined,
       onRetry: (err, retry) => {
         console.error(`${err instanceof Error ? redactProcessOutput(err.message) : "cloudflared failed"}; ` +
           `retrying the quick tunnel (${retry}/${QUICK_TUNNEL_BACKOFF_MS.length})`);

@@ -135,3 +135,18 @@ test("stops retrying the quick tunnel once the eval is interrupted", async () =>
   }, abort.signal, { backoffMs: [0, 0] }), /stopped \(1\)/);
   assert.equal(attempts, 1);
 });
+
+test("does not retry a quick tunnel failure that a new request cannot fix", async () => {
+  let attempts = 0;
+  const retries: number[] = [];
+  await assert.rejects(retryQuickTunnel(async () => {
+    attempts++;
+    throw new Error("cloudflared stopped (ENOENT)");
+  }, new AbortController().signal, {
+    backoffMs: [0, 0],
+    shouldRetry: (err) => !(err instanceof Error && err.message.includes("ENOENT")),
+    onRetry: (_err, retry) => retries.push(retry),
+  }), /ENOENT/);
+  assert.equal(attempts, 1);
+  assert.deepEqual(retries, []);
+});
