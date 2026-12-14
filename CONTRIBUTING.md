@@ -169,6 +169,10 @@ that schedule. Each language has one entry that lists its templates under
 one PR per language. Two templates have their own entry:
 `delegated-access-typescript-cloudflare`, so its eval failures do not hold
 the other TypeScript templates, and `agent-python-langchain`, described below.
+A PR that touches a template listed in `eval/eval-skip.txt` never auto-merges,
+and a grouped PR touches every template in its entry. Before you list a
+template there, move it to an entry of its own so its language's other
+templates keep auto-merging.
 
 The `keycard` group has no cooldown. The `third-party` group bundles minor and
 patch updates, with major updates opening individually. Third-party major,
@@ -183,7 +187,12 @@ update type, so the `third-party` group's minor-and-patch filter never matches
 it and it opens as its own PR. `agent-python-langchain` commits no `uv.lock`,
 so its `third-party` group has no update-type filter and bundles every
 third-party floor update. The trust gate grades that group from the
-`pyproject.toml` diff, and a major in it holds the whole PR for review.
+`pyproject.toml` diff, and a major in it holds the whole PR for review. The
+gate counts a minor rise below 1.0 (such as 0.4 to 0.5) as major, while
+Dependabot's cooldown counts it as minor, so dependencies still below 1.0 sit
+in a separate `third-party-pre-1` group. Their rises then hold only that
+group. Update that group's patterns when a dependency reaches 1.0 or a new
+one below 1.0 is added.
 
 Three more entries run weekly and are outside the auto-merge path:
 `github-actions` for the workflows, `npm` for `eval`, and `docker` for the

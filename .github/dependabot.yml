@@ -6,7 +6,9 @@
 # a group spans templates: one Keycard SDK release opens one PR per language
 # instead of one per template. .github/workflows/dependency-bump.yml verifies
 # and evaluates every template a PR touches and merges it only when all pass,
-# so a failure in one template holds the whole group.
+# so a failure in one template holds the whole group. For the same reason, a
+# template listed in eval/eval-skip.txt blocks auto-merge for every template in
+# its entry: move a skipped template to an entry of its own.
 #
 # Per-entry groups:
 #   - keycard: Keycard SDK version updates.
@@ -154,6 +156,12 @@ updates:
   # pyproject.toml diff (any major holds it for review). Keep this template in
   # its own entry: the gate grades floors only from a single manifest, and a
   # group that mixed typed and untyped updates would report only the typed ones.
+  #
+  # The gate grades a minor rise below 1.0 (such as 0.4 to 0.5) as major, but
+  # Dependabot's cooldown treats it as minor, so such rises come often. The
+  # third-party-pre-1 group keeps the dependencies still below 1.0 apart, so
+  # their rises hold only that group for review. Update its patterns when a
+  # dependency reaches 1.0 or a new one below 1.0 is added.
   - package-ecosystem: uv
     directory: /agent-python-langchain
     schedule:
@@ -167,12 +175,19 @@ updates:
         applies-to: version-updates
         patterns:
           - "keycardai-*"
+      third-party-pre-1:
+        applies-to: version-updates
+        patterns:
+          - "httpx"
+          - "langgraph-cli*"
       third-party:
         applies-to: version-updates
         patterns:
           - "*"
         exclude-patterns:
           - "keycardai-*"
+          - "httpx"
+          - "langgraph-cli*"
       security:
         applies-to: security-updates
         patterns:
