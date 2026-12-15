@@ -184,7 +184,13 @@ Because Dependabot `pull_request` runs receive no Actions secrets,
 [Template CI](./.github/workflows/ci.yml) builds only the touched template(s)
 and skips live-zone checks on those PRs. When Template CI finishes,
 [Dependency Bump](./.github/workflows/dependency-bump.yml) runs via
-`workflow_run` (or manual `workflow_dispatch` with a `pr` number for retries):
+`workflow_run` (or manual `workflow_dispatch` with a `pr` number for retries).
+
+> **Auto-merge is paused.** It is out of compliance with current review policy,
+> so the Result step gets `automerge` `false` for every PR: verify and eval
+> still run, but every PR gets the `needs-review` label and waits for a person.
+> The steps below describe the workflow as it runs when auto-merge is on.
+
 
 1. **Trust gate** ([`.github/scripts/bump-gate.sh`](./.github/scripts/bump-gate.sh)):
    requires an open PR targeting `main` from this repository, authored by

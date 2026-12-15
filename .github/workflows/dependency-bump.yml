@@ -120,8 +120,12 @@ jobs:
           TEMPLATES: ${{ needs.gate.outputs.templates }}
           GATE_OK: ${{ needs.gate.outputs.ok }}
           GATE_REASON: ${{ needs.gate.outputs.reason }}
-          AUTOMERGE: ${{ needs.gate.outputs.automerge }}
-          AUTOMERGE_REASON: ${{ needs.gate.outputs.automerge_reason }}
+          # Auto-merge is paused: it is out of compliance with current review
+          # policy, so every PR is left open for human review. To turn it back
+          # on, revert this change (AUTOMERGE and AUTOMERGE_REASON came from
+          # needs.gate.outputs.automerge and .automerge_reason).
+          AUTOMERGE: "false"
+          AUTOMERGE_REASON: "auto-merge is paused by policy"
           VERIFY_RESULT: ${{ needs.verify.result }}
           EVAL_RESULT: ${{ needs.eval.result }}
           ATTEMPT: ${{ inputs.attempt || '1' }}
