@@ -645,7 +645,7 @@ wheels = [
 
 [[package]]
 name = "keycardai-mcp"
-version = "2.6.0"
+version = "2.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -658,14 +658,14 @@ dependencies = [
     { name = "nanoid" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8b/29/5e53d835f6c1340cba86d7a00b2ac8152fe3e74dcb209da19312dccc406f/keycardai_mcp-2.6.0.tar.gz", hash = "sha256:4b2d5e0bef91eebcdb27e09861036a4fc50a2c1ad5f23d401b39b9946faa5272", size = 245643, upload-time = "2026-12-10T03:55:20.728Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/03/87beee4f6d0de9f1069093f1302db80c1af4214e9e828976a87bddd25b1c/keycardai_mcp-2.6.1.tar.gz", hash = "sha256:03b613c09ac947693d41275474313908a60d149e7b40e5ba232d7390aad4600f", size = 245690, upload-time = "2026-12-15T02:10:43.154Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f7/46/f5e5dc91f2f06f9c06175f3eb473b19ef46065fbfadb2427bb56a6ccfef3/keycardai_mcp-2.6.0-py3-none-any.whl", hash = "sha256:b09c5d33ccd14ef223f8b0177bc268b605f802cd983c3667a4c7aed9f5ae7fc6", size = 150027, upload-time = "2026-12-10T03:55:19.005Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/ae/60d8d5ca4f834ad63433696e6a13aeb1914bad334806305fa20caf3d4231/keycardai_mcp-2.6.1-py3-none-any.whl", hash = "sha256:5fb3c3a0f6103476dbbefad76b20b73a41a9429ea726ff8346b84c6924531950", size = 150003, upload-time = "2026-12-15T02:10:42.006Z" },
 ]
 
 [[package]]
 name = "keycardai-oauth"
-version = "0.51.0"
+version = "0.52.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -673,14 +673,14 @@ dependencies = [
     { name = "joserfc" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a2/6a/732f2a33e404605a0e50e24557e4dd786f2ca7d1bd0e20fec82d148addeb/keycardai_oauth-0.51.0.tar.gz", hash = "sha256:b13092a28ba8401022a8fa21d81bfeb4f71cec7a72135d4777c7286c6025362b", size = 481393, upload-time = "2026-12-09T19:17:18.98Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e8/da/08ebe1df8763d2bbb605bd60978a7a5effde61dc4d481ba56e42129b787f/keycardai_oauth-0.52.0.tar.gz", hash = "sha256:3f581dbdfee2292c2a816175e74449ee72a679d0d91748bb6323146aff67d82a", size = 481565, upload-time = "2026-12-15T01:58:54.793Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/84/a5/b2f989586da98294b6483d663676671148c406057e5486c0722102d48ab7/keycardai_oauth-0.51.0-py3-none-any.whl", hash = "sha256:04a999c4e81c571fc1a7e5724c592ee3c244b0148e09c2daa1411ca65d8b8fd1", size = 182695, upload-time = "2026-12-09T19:17:17.893Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/bf/084678ad29286d187181aa6cd79075d8686fe95f14a25bd74303d138a298/keycardai_oauth-0.52.0-py3-none-any.whl", hash = "sha256:bdaa385aa68b4112a1984eb3487ea0596654ca2874d485e90e99b1dd60ae20ea", size = 182743, upload-time = "2026-12-15T01:58:53.656Z" },
 ]
 
 [[package]]
 name = "keycardai-starlette"
-version = "0.21.1"
+version = "0.21.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -688,9 +688,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ed/4f/c50d76a6b001e37b17c6fb500fccc1453e0434716e01a00612bf31e03b74/keycardai_starlette-0.21.1.tar.gz", hash = "sha256:6f4d2e38d958168365282a36e90a10347d59c561e3be1ea3bfdf20aca45b767b", size = 98837, upload-time = "2026-12-11T00:12:51.259Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/0d/f878615cf0dc8649453bcb16c20b05160a6fb8ade2954c7b9b983fd34a7e/keycardai_starlette-0.21.2.tar.gz", hash = "sha256:c4852c33547a1efd407e59a86bb3ad5bdff87cc3fd94abab1f12044abd85d61b", size = 99030, upload-time = "2026-12-15T02:05:46.41Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6e/6b/c12efe10f50a44b7da614bc7ccac8b4b84263869eee940648cc9b6511afd/keycardai_starlette-0.21.1-py3-none-any.whl", hash = "sha256:8564d06f236f3d42e981f3ec30fb9475731f49a01892719920faed615ac82589", size = 39787, upload-time = "2026-12-11T00:12:50.113Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/3c/680dae6ee98646e6c5c0a88edfdd4a10473dea4bdfc6b14f01a0148cb6aa/keycardai_starlette-0.21.2-py3-none-any.whl", hash = "sha256:62829e856e9d9c517a9890c0288ab9250a9115a87d7095077a2cf13da05742db", size = 39876, upload-time = "2026-12-15T02:05:45.382Z" },
 ]
 
 [[package]]
@@ -732,7 +732,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "keycardai-mcp", specifier = ">=2.6.0,<3" },
+    { name = "keycardai-mcp", specifier = ">=2.6.1,<3" },
     { name = "keycardai-starlette", specifier = ">=0.21.1" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "starlette", specifier = ">=1.10.0" },
