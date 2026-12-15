@@ -1,16 +1,27 @@
 # Keeps every template on current Keycard SDK and third-party dependencies.
-# Dependabot now handles third-party updates alongside Keycard SDKs (Socket is
-# no longer the only third-party path). Each template has its own entry so each
-# PR stays scoped to one template and can be verified, evaluated, and merged by
-# .github/workflows/dependency-bump.yml.
+# Dependabot handles third-party updates alongside Keycard SDKs (Socket is no
+# longer the only third-party path).
 #
-# Per-template groups:
+# Each language has one entry that lists its templates under `directories`, so
+# a group spans templates: one Keycard SDK release opens one PR per language
+# instead of one per template. .github/workflows/dependency-bump.yml verifies
+# and evaluates every template a PR touches and merges it only when all pass,
+# so a failure in one template holds the whole group. For the same reason, a
+# template listed in eval/eval-skip.txt blocks auto-merge for every template in
+# its entry: move a skipped template to an entry of its own.
+#
+# Per-entry groups:
 #   - keycard: Keycard SDK version updates.
 #   - third-party: minor and patch third-party version updates (majors open as
 #     single PRs).
 #   - security: security updates, kept separate from version updates so fixes
 #     are never held back. Security updates require Dependabot alerts and
 #     Dependabot security updates to be enabled in repository settings.
+#
+# A requirement-floor update in a manifest with no lockfile (such as
+# "langgraph>=1.3.2" to ">=1.3.3") carries no semver update type, so an
+# `update-types` filter never matches it and it opens as its own PR. See the
+# agent-python-langchain entry for how that template groups them.
 #
 # Cooldown applies 30/7/3 days to third-party major/minor/patch version updates
 # and excludes Keycard SDK patterns via cooldown.exclude so GitHub's default
@@ -19,7 +30,12 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /a2a-delegation-typescript
+    directories:
+      - /a2a-delegation-typescript
+      - /autonomous-agent-snowflake-wif
+      - /mcp-brokered-credentials-typescript
+      - /mcp-delegated-access-typescript
+      - /mcp-server-typescript-express
     schedule:
       interval: daily
       time: "06:00"
@@ -54,42 +70,9 @@ updates:
     labels:
       - dependencies
 
-  - package-ecosystem: npm
-    directory: /autonomous-agent-snowflake-wif
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "@keycardai/*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "@keycardai/*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "@keycardai/*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
+  # Kept apart from the other TypeScript templates: it builds with Wrangler for
+  # Cloudflare Workers, and its bump evals have failed on their own, which
+  # would hold every other TypeScript template's updates.
   - package-ecosystem: npm
     directory: /delegated-access-typescript-cloudflare
     schedule:
@@ -126,116 +109,11 @@ updates:
     labels:
       - dependencies
 
-  - package-ecosystem: npm
-    directory: /mcp-brokered-credentials-typescript
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "@keycardai/*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "@keycardai/*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "@keycardai/*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: npm
-    directory: /mcp-delegated-access-typescript
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "@keycardai/*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "@keycardai/*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "@keycardai/*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: npm
-    directory: /mcp-server-typescript-express
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "@keycardai/*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "@keycardai/*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "@keycardai/*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
   - package-ecosystem: uv
-    directory: /a2a-delegation-python
+    directories:
+      - /a2a-delegation-python
+      - /mcp-brokered-credentials-python
+      - /mcp-server-python-mcp
     schedule:
       interval: daily
       time: "06:00"
@@ -272,6 +150,18 @@ updates:
     labels:
       - dependencies
 
+  # agent-python-langchain commits no uv.lock, so every third-party update is a
+  # requirement floor with no update type. The third-party group therefore has
+  # no `update-types` filter, and the trust gate grades the group from the
+  # pyproject.toml diff (any major holds it for review). Keep this template in
+  # its own entry: the gate grades floors only from a single manifest, and a
+  # group that mixed typed and untyped updates would report only the typed ones.
+  #
+  # The gate grades a minor rise below 1.0 (such as 0.4 to 0.5) as major, but
+  # Dependabot's cooldown treats it as minor, so such rises come often. The
+  # third-party-pre-1 group keeps the dependencies still below 1.0 apart, so
+  # their rises hold only that group for review. Update its patterns when a
+  # dependency reaches 1.0 or a new one below 1.0 is added.
   - package-ecosystem: uv
     directory: /agent-python-langchain
     schedule:
@@ -285,91 +175,19 @@ updates:
         applies-to: version-updates
         patterns:
           - "keycardai-*"
+      third-party-pre-1:
+        applies-to: version-updates
+        patterns:
+          - "httpx"
+          - "langgraph-cli*"
       third-party:
         applies-to: version-updates
         patterns:
           - "*"
         exclude-patterns:
           - "keycardai-*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "keycardai-*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: uv
-    directory: /mcp-brokered-credentials-python
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    allow:
-      - dependency-type: "direct"
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "keycardai-*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "keycardai-*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "keycardai-*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: uv
-    directory: /mcp-server-python-mcp
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    allow:
-      - dependency-type: "direct"
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "keycardai-*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "keycardai-*"
-        update-types:
-          - minor
-          - patch
+          - "httpx"
+          - "langgraph-cli*"
       security:
         applies-to: security-updates
         patterns:
@@ -387,7 +205,9 @@ updates:
       - dependencies
 
   - package-ecosystem: gomod
-    directory: /mcp-server-go
+    directories:
+      - /mcp-server-go
+      - /mcp-delegated-access-go
     schedule:
       interval: daily
       time: "06:00"
@@ -421,149 +241,12 @@ updates:
     labels:
       - dependencies
 
-  - package-ecosystem: gomod
-    directory: /mcp-delegated-access-go
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "github.com/keycardai/*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "github.com/keycardai/*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "github.com/keycardai/*"
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-
   - package-ecosystem: gradle
-    directory: /a2a-delegation-java
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "ai.keycard:*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "ai.keycard:*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "ai.keycard:*"
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: gradle
-    directory: /mcp-delegated-access-java
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "ai.keycard:*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "ai.keycard:*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "ai.keycard:*"
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: gradle
-    directory: /mcp-server-java
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "ai.keycard:*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "ai.keycard:*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "ai.keycard:*"
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: gradle
-    directory: /mcp-server-java-spring-ai
+    directories:
+      - /a2a-delegation-java
+      - /mcp-delegated-access-java
+      - /mcp-server-java
+      - /mcp-server-java-spring-ai
     schedule:
       interval: daily
       time: "06:00"
@@ -598,43 +281,9 @@ updates:
       - dependencies
 
   - package-ecosystem: bundler
-    directory: /a2a-delegation-ruby
-    schedule:
-      interval: daily
-      time: "06:00"
-      timezone: Etc/UTC
-    groups:
-      keycard:
-        applies-to: version-updates
-        patterns:
-          - "keycardai-*"
-      third-party:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "keycardai-*"
-        update-types:
-          - minor
-          - patch
-      security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-    cooldown:
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-      exclude:
-        - "keycardai-*"
-    versioning-strategy: increase
-    commit-message:
-      prefix: "chore(deps)"
-    labels:
-      - dependencies
-
-  - package-ecosystem: bundler
-    directory: /mcp-server-ruby
+    directories:
+      - /a2a-delegation-ruby
+      - /mcp-server-ruby
     schedule:
       interval: daily
       time: "06:00"
