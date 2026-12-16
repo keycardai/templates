@@ -15,8 +15,7 @@ export KEYCARD_ZONE_URL="${KEYCARD_ZONE_URL:-${KEYCARD_URL:?KEYCARD_URL or KEYCA
 # and the placeholder key is what the graph imports with. No request is made.
 export ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-ci-placeholder-never-called}"
 
-# Guards on both model paths and on the private langchain-anthropic client
-# construction the WIF bridge overrides. These run without network access.
+# Check both model authentication paths without network access.
 echo "==> unit guards"
 uv run pytest -q
 
