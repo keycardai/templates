@@ -142,12 +142,16 @@ def test_wif_path_authenticates_and_refreshes(
     mock_anthropic_http: MockAnthropicHTTP,
     use_async: bool,
 ) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "unused-test-key")
+    ambient_key = "unused-test-key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", ambient_key)
     keycard = FakeMiddleware()
     assertions: list[str] = []
     authorizations: list[str] = []
 
     def handle(request: httpx2.Request) -> httpx2.Response:
+        assert all(ambient_key not in value for value in request.headers.values()), (
+            f"Ambient API key leaked on {request.url.path}"
+        )
         assert "x-api-key" not in request.headers
         if request.url.path == "/v1/oauth/token":
             payload = json.loads(request.content)
