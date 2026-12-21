@@ -10,11 +10,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
-    "playwright": "^1.44.0"
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.4.0"
   },
   "engines": {
