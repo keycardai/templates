@@ -28,6 +28,34 @@ async function waitFor<T>(label: string, probe: () => Promise<T | undefined>, si
   throw new Error(`Timed out waiting for ${label}`);
 }
 
+// Anonymous trycloudflare.com tunnels have no uptime guarantee. Registration
+// sometimes fails with 429 (Cloudflare error 1015) or an empty tunnel ID, and
+// cloudflared then exits before printing a URL. Back off and ask again, but
+// not when cloudflared could not be spawned at all (ENOENT, EACCES).
+export const QUICK_TUNNEL_BACKOFF_MS = [10_000, 30_000, 60_000];
+
+export async function retryQuickTunnel<T>(
+  attempt: () => Promise<T>,
+  signal: AbortSignal,
+  opts: {
+    backoffMs?: number[];
+    shouldRetry?: (err: unknown) => boolean;
+    onRetry?: (err: unknown, retry: number) => void;
+  } = {},
+): Promise<T> {
+  const backoffMs = opts.backoffMs ?? QUICK_TUNNEL_BACKOFF_MS;
+  for (let retry = 0; ; retry++) {
+    signal.throwIfAborted();
+    try {
+      return await attempt();
+    } catch (err) {
+      if (signal.aborted || retry >= backoffMs.length || opts.shouldRetry?.(err) === false) throw err;
+      opts.onRetry?.(err, retry + 1);
+      await delay(backoffMs[retry], undefined, { signal });
+    }
+  }
+}
+
 function start(command: string, args: string[], cwd: string) {
   let failure: string | undefined;
   let output = "";
@@ -52,6 +80,7 @@ function start(command: string, args: string[], cwd: string) {
   return {
     child,
     output() { return output; },
+    spawnFailure() { return failure; },
     reportTail(label: string) {
       const firstLineEnd = truncated ? output.indexOf("\n") : -1;
       const tail = truncated && firstLineEnd < 0 ? "" : output.slice(firstLineEnd + 1);
@@ -219,11 +248,26 @@ export async function runCloudflareEval(opts: {
     }, abort.signal);
     checks.push({ label: "Worker /healthz", ok: true });
 
-    const tunnelProcess = tunnel = start("cloudflared", ["tunnel", "--no-autoupdate", "--url", base], templateDir);
-    const tunnelUrl = await waitFor("cloudflared quick tunnel URL", async () => {
-      tunnelProcess.checkRunning("cloudflared");
-      return readQuickTunnelUrl(tunnelProcess.output());
-    }, abort.signal);
+    const { tunnelProcess, tunnelUrl } = await trackSetup(retryQuickTunnel(async () => {
+      const tunnelProcess = tunnel = start("cloudflared", ["tunnel", "--no-autoupdate", "--url", base], templateDir);
+      try {
+        const tunnelUrl = await waitFor("cloudflared quick tunnel URL", async () => {
+          tunnelProcess.checkRunning("cloudflared");
+          return readQuickTunnelUrl(tunnelProcess.output());
+        }, abort.signal);
+        return { tunnelProcess, tunnelUrl };
+      } catch (err) {
+        if (!abort.signal.aborted) await stopProcessGroup(tunnelProcess.child);
+        throw err;
+      }
+    }, abort.signal, {
+      shouldRetry: () => tunnel?.spawnFailure() === undefined,
+      onRetry: (err, retry) => {
+        console.error(`${err instanceof Error ? redactProcessOutput(err.message) : "cloudflared failed"}; ` +
+          `retrying the quick tunnel (${retry}/${QUICK_TUNNEL_BACKOFF_MS.length})`);
+        tunnel?.reportTail("cloudflared");
+      },
+    }));
     const jwksUri = `${tunnelUrl}/.well-known/jwks.json`;
     await waitFor("the tunnel to serve the Worker's public key", async () => {
       tunnelProcess.checkRunning("cloudflared");
