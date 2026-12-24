@@ -3,7 +3,7 @@ module mcp-delegated-access-go
 go 1.26.0
 
 require (
-	github.com/keycardai/go-sdk v0.51.1
+	github.com/keycardai/go-sdk v0.53.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
